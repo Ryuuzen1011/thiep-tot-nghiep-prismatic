@@ -18,6 +18,14 @@ window.INVITE = {
   //  - Để trống: dùng API /api/rsvp đi kèm repo (chạy local bằng `npm run dev`, hoặc deploy Vercel).
   //  - GitHub Pages không chạy được API, nên dán URL Web App của Google Apps Script vào đây
   //    (xem google-apps-script/README.md). Dữ liệu sẽ lưu vào Google Sheet của bạn.
+  // Mascot 3D ở màn mở đầu (mascot-model.js). Để trống `model` thì dùng nhân vật 2D như cũ.
+  mascot3d: {
+    model: 'assets/models/pengu.glb',
+    scale: 1.15,   // phóng to/thu nhỏ
+    offsetY: 0,    // nâng/hạ
+    rotateY: 0,    // xoay (độ)
+  },
+
   rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbzvnfR91H_TaEJ8mTP1V-63cTiVJlxczMfzzIfLILOHQ_36XES0AnAcCC7ZVU6qb3amFg/exec',
 
   // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).

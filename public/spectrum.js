@@ -25,10 +25,13 @@
   // ---------- nguồn âm thanh: analyser do music.js tạo (window.BGMusic) ----------
   const M = () => window.BGMusic;
   let freq = null, isLive = false;
-  window.StageBeat = { beat: 0, bass: 0, live: false }; // stage-fx.js đọc để bắn pháo hoa theo nhịp
+  // stage-fx.js, mascot đọc: kick = xung mỗi nhịp trống (1 → 0), bass/mid/high = mức âm từng dải (0 → 1)
+  window.StageBeat = { beat: 0, bass: 0, kick: 0, mid: 0, high: 0, live: false }; // stage-fx.js đọc để bắn pháo hoa theo nhịp
   // ---------- phân tích ----------
   let lvl = new Float32Array(64), peak = new Float32Array(64);
-  let bass = 0, bassAvg = 0.2, beat = 0;
+  let bass = 0, bassAvg = 0.2, beat = 0, kick = 0, mid = 0, high = 0, lastKick = 0, lastT = 0;
+  let prevBass = 0, midRaw = 0, highRaw = 0, midAvg = 0.5, highAvg = 0.5, bassN = 0, kicks = 0;
+  const norm = (v, avg, gain) => Math.max(0, Math.min(1, 0.45 + (v - avg) * gain)); // so với mức trung bình của bài
   const band = (i, n, bins) => {
     const top = bins * 0.62; // bỏ dải siêu cao gần như trống
     const lo = Math.floor(Math.pow(top, i / n));
@@ -51,17 +54,29 @@
       }
       let b = 0; for (let k = 1; k < 7; k++) b += freq[k];
       bass = b / 6 / 255;
+      const avg = (lo, hi) => { let s = 0; for (let k = lo; k < hi; k++) s += freq[k]; return s / (hi - lo) / 255; };
+      midRaw = avg(12, 60); highRaw = avg(80, 220);
+      midAvg += (midRaw - midAvg) * 0.01; highAvg += (highRaw - highAvg) * 0.01;
+      mid += (norm(midRaw, midAvg, 5) - mid) * 0.4;
+      high += (norm(highRaw, highAvg, 7) - high) * 0.4;
     } else {
       for (let i = 0; i < N; i++) {
         const v = 0.06 + 0.07 * (1 + Math.sin(t / 650 - i * 0.42)) / 2;
         lvl[i] += (v - lvl[i]) * 0.06;
       }
-      bass += (0.1 - bass) * 0.05;
+      bass += (0.1 - bass) * 0.05; mid *= 0.9; high *= 0.9;
     }
     for (let i = 0; i < N; i++) peak[i] = Math.max(lvl[i], peak[i] - 0.006);
     bassAvg += (bass - bassAvg) * 0.03;
     const hit = live && bass > 0.45 && bass > bassAvg * 1.2 ? 1 : 0;
     beat = Math.max(hit, beat * 0.88);
+    // xung nhịp trống: bật 1 khi bass vọt lên (cách nhau ≥ 220ms), tắt dần theo thời gian thực
+    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+    kick *= Math.exp(-dt * 5);
+    // bắt nhịp: bass vọt lên so với khung trước và cao hơn mức trung bình
+    const rise = bass - prevBass; prevBass = bass;
+    if (live && rise > 0.035 && bass > bassAvg * 1.02 && t - lastKick > 240) { kick = 1; lastKick = t; kicks++; }
+    bassN += ((live ? norm(bass, bassAvg, 4) : 0) - bassN) * 0.4;
   }
 
   // ---------- vẽ ----------
@@ -105,7 +120,8 @@
 
   // --beat chỉ đặt trên các khối dùng nó (không đặt ở <html>) và chỉ khi đổi đáng kể,
   // để trình duyệt không phải tính lại style cả trang mỗi khung hình (quan trọng trên điện thoại)
-  const beatTargets = [document.querySelector('.stage-bg'), ...document.querySelectorAll('.stage-set, .lab-stage')].filter(Boolean);
+  const beatTargets = [document.querySelector('.stage-bg'), ...document.querySelectorAll('.stage-set, .lab-stage, .slide, .countdown, .card, .music')].filter(Boolean);
+  const vars = { beat: -1, kick: -1, bass: -1, mid: -1, high: -1 };
   let lastBeat = -1, raf = 0;
   let lastDraw = 0, lastBeatSet = 0;
   function frame(t) {
@@ -116,11 +132,16 @@
     analyse(t);
     draw();
     const b = Math.min(1, bass * 0.6 + beat * 0.5);
-    window.StageBeat.beat = beat; window.StageBeat.bass = bass; window.StageBeat.live = isLive;
+    Object.assign(window.StageBeat, { beat, bass: bassN, kick, mid, high, live: isLive, kicks });
     // --beat làm trình duyệt tính lại style cả vùng sân khấu: chế độ nhẹ chỉ cập nhật ~12 lần/giây
-    if (Math.abs(b - lastBeat) > (lite ? 0.06 : 0.02) && (!lite || t - lastBeatSet > 80)) {
-      lastBeat = b; lastBeatSet = t;
-      for (const el of beatTargets) el.style.setProperty('--beat', b.toFixed(2));
+    if (!lite || t - lastBeatSet > 60) {
+      lastBeatSet = t;
+      const next = { beat: b, kick, bass: bassN, mid, high };
+      for (const k in next) {
+        if (Math.abs(next[k] - vars[k]) < (lite ? 0.05 : 0.02)) continue;
+        vars[k] = next[k];
+        for (const el of beatTargets) el.style.setProperty('--' + k, next[k].toFixed(2));
+      }
     }
   }
   raf = requestAnimationFrame(frame);

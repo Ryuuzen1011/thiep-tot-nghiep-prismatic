@@ -116,7 +116,6 @@ a { color: var(--cyan); font-weight: 700; }
 .spectrum { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 44vh; pointer-events: none;
   opacity: .85; filter: drop-shadow(0 0 6px rgba(255,138,216,.6));
   mask-image: linear-gradient(to top, #000 55%, transparent); -webkit-mask-image: linear-gradient(to top, #000 55%, transparent); }
-.beams { opacity: calc(.75 + var(--beat, 0) * .6); }
 
 /* quả cầu disco treo giữa trần + đốm sáng phản chiếu quay chậm khắp phòng */
 .mirrorball { position: absolute; top: 0; left: 84%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; z-index: 1; }
@@ -154,8 +153,7 @@ a { color: var(--cyan); font-weight: 700; }
 .lightsticks i::after { content: ''; position: absolute; top: -6px; left: 50%; width: 14px; height: 14px; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(circle, var(--c), transparent 70%); opacity: calc(.6 + var(--beat, 0) * .4); }
 @keyframes stick-wave { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
-.lasers { opacity: calc(.7 + var(--beat, 0) * .6); }
-.floor-glow { opacity: calc(.7 + var(--beat, 0) * .6); }
+
 
 /* ---------- layout ---------- */
 #app { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; }
@@ -277,6 +275,14 @@ h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-style: italic; font-weight: 900
 .fog i:nth-child(2) { left: 22%; animation-duration: 11s; animation-delay: -4s; opacity: .45; }
 .fog i:nth-child(3) { left: 40%; animation-duration: 8s; animation-delay: -2s; }
 @keyframes fog { to { transform: translateX(12%) scaleY(1.2); } }
+
+/* mascot 3D từ file model (mascot-model.js) thay chỗ SVG ở màn mở đầu */
+.intro-char.is-3d { width: min(260px, 62vw); aspect-ratio: 5 / 6; filter: none; cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; outline: none; }
+.intro-char.is-3d canvas { display: block; width: 100%; height: 100%; }
+.intro-char.is-3d::before { content: none !important; }
+.intro-char.is-3d:focus-visible { outline: 3px dashed var(--cyan); outline-offset: 6px; border-radius: 24px; }
+@media (max-height: 720px) { .intro-char.is-3d { width: min(210px, 50vw); } }
 
 /* ---------- tương tác mascot (mascot-fx.js) ---------- */
 [data-mascot] { position: relative; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -582,6 +588,55 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .low .reflections, .low .lasers, .low .shards, .low .dome { display: none; }
 .low .beams i:nth-child(n+3) { display: none; }
 .low .crowd { animation: none; }
+
+/* ======================================================================
+   ĐỒNG BỘ THEO NHẠC (spectrum.js đặt các biến, 0 → 1):
+   --kick : xung mỗi nhịp trống (bật 1 rồi tắt dần)   --bass : mức bass liên tục
+   --mid  : giọng hát / nhạc cụ                          --high : âm cao (hi-hat, synth)
+   Dùng `translate`/`scale` riêng để không đè lên animation transform sẵn có.
+   ====================================================================== */
+/* đèn quét: loé sáng theo trống, bung rộng theo bass */
+.beams i { opacity: calc(.4 + var(--bass, 0) * .35 + var(--kick, 0) * .45); scale: calc(1 + var(--kick, 0) * .22) 1; }
+.lite .beams i { opacity: calc(.22 + var(--bass, 0) * .25 + var(--kick, 0) * .35); }
+.lasers i { opacity: calc(.35 + var(--high, 0) * .65); }
+.floor-glow { opacity: calc(.55 + var(--bass, 0) * .45 + var(--kick, 0) * .3); scale: 1 calc(1 + var(--kick, 0) * .25); transform-origin: 50% 100%; }
+.reflections { opacity: calc(.3 + var(--high, 0) * .5 + var(--kick, 0) * .3); }
+.lite .reflections { opacity: calc(.22 + var(--high, 0) * .35 + var(--kick, 0) * .2); }
+.mb-ball { scale: calc(1 + var(--kick, 0) * .1); box-shadow: 0 0 calc(18px + var(--kick, 0) * 46px) rgba(255,255,255,calc(.45 + var(--kick, 0) * .5)), inset -6px -8px 14px rgba(20,10,58,.6); }
+/* khán giả nhảy lên theo nhịp, lightstick sáng theo giọng */
+.crowd.front { translate: 0 calc(var(--kick, 0) * -12px); }
+.crowd.mid { translate: 0 calc(var(--kick, 0) * -8px); }
+.crowd.back { translate: 0 calc(var(--kick, 0) * -5px); }
+.lightsticks { translate: 0 calc(var(--kick, 0) * -10px); }
+.lightsticks i { filter: brightness(calc(.8 + var(--mid, 0) * .9)); }
+.lightsticks i::after { opacity: calc(.4 + var(--mid, 0) * .6); scale: calc(1 + var(--kick, 0) * .8); }
+/* sân khấu mini: đèn chiếu, màn LED, loa, viền sàn */
+.par::after { opacity: calc(.25 + var(--bass, 0) * .35 + var(--kick, 0) * .4); }
+.par::before { filter: brightness(calc(1 + var(--kick, 0) * 1.2)); }
+.led-wall { opacity: calc(.38 + var(--mid, 0) * .3 + var(--kick, 0) * .3); }
+.led-live::before { scale: calc(1 + var(--kick, 0) * .9); }
+.speaker i { transform: scale(calc(1 + var(--kick, 0) * .28 + var(--bass, 0) * .06)); box-shadow: 0 0 calc(var(--kick, 0) * 26px) rgba(255,138,216,.9); }
+.speaker::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; pointer-events: none; border: 2px solid rgba(255,138,216,.9);
+  opacity: calc(var(--kick, 0) * .9); scale: calc(1 + var(--kick, 0) * .12); }
+.floor-front { filter: brightness(calc(.85 + var(--kick, 0) * 1.1)); }
+.stage-floor .floor-top { filter: brightness(calc(1 + var(--kick, 0) * .25)); }
+/* setlist: con số và vòng đèn nảy theo nhịp */
+.slide .big-value { scale: calc(1 + var(--kick, 0) * .06); transition: scale .08s; }
+.slide::before { opacity: calc(.6 + var(--bass, 0) * .4); }
+.lite .slide::before { opacity: calc(.5 + var(--bass, 0) * .4); }
+/* đếm ngược, thẻ pass, thanh nhạc */
+.countdown div { box-shadow: 0 0 calc(var(--kick, 0) * 18px) rgba(255,138,216,.7); }
+.card { box-shadow: 0 20px 50px rgba(10,2,40,.65), 0 0 0 2px rgba(255,255,255,.35), 0 0 calc(var(--kick, 0) * 40px) rgba(255,138,216,.75); }
+.music.on .music-pill { box-shadow: var(--shadow), 0 0 0 1px rgba(255,138,216,.55), 0 0 calc(14px + var(--kick, 0) * 22px) rgba(255,63,180,.6); }
+/* loé sáng toàn màn hình rất nhẹ ở nhịp mạnh */
+.stage-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(120% 80% at 50% 100%, rgba(255,138,216,.5), rgba(127,233,255,.15) 45%, transparent 70%);
+  opacity: calc(var(--kick, 0) * .55); }
+.lite .stage-bg::after { mix-blend-mode: normal; opacity: calc(var(--kick, 0) * .3); }
+@media (prefers-reduced-motion: reduce) {
+  .crowd, .lightsticks, .slide .big-value, .mb-ball, .floor-glow { translate: none !important; scale: none !important; }
+  .stage-bg::after { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

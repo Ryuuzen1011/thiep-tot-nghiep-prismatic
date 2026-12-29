@@ -54,11 +54,12 @@
 
     // pháo hoa: theo nhịp khi có nhạc, thưa hơn khi chưa có
     nextFw -= dt; nextNote -= dt;
-    const hit = sb.live && sb.beat > 0.85 && prevBeat <= 0.85 && t - lastBeatFw > 1100;
-    prevBeat = sb.beat;
+    // pháo hoa theo xung trống (kick): mỗi nhịp mạnh bắn một quả, tối đa ~1 quả / 0,7s
+    const hit = sb.live && (sb.kick || 0) > 0.95 && prevBeat <= 0.95 && t - lastBeatFw > 700;
+    prevBeat = sb.kick || 0;
     if (hit) { launch(); lastBeatFw = t; }
     if (nextFw <= 0) { launch(); nextFw = sb.live ? rnd(2500, 4500) : rnd(3800, 6500); }
-    if (nextNote <= 0) { addNote(); nextNote = sb.live ? rnd(500, 1000) : rnd(1400, 2400); }
+    if (nextNote <= 0) { addNote(); nextNote = sb.live ? rnd(250, 600) / (0.6 + (sb.mid || 0)) : rnd(1400, 2400); } // nốt nhạc dày hơn khi có giọng/nhạc cụ
 
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
