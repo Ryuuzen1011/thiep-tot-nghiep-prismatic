@@ -9,7 +9,7 @@
   let W = 0, H = 0, small = false;
 
   function resize() {
-    const dpr = (window.Perf && Perf.dpr) || Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1; // pháo hoa / nốt nhạc là chấm sáng nhỏ: 1x là đủ
     W = cv.clientWidth; H = cv.clientHeight; small = W < 600;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

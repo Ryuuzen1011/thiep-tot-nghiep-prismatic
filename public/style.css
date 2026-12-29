@@ -291,6 +291,8 @@ h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-style: italic; font-weight: 900
 /* ảnh 3D tĩnh trong ô lựa chọn, thẻ mở khoá, ô check-in */
 .char3d-thumb { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .opt .char3d-thumb { width: 64px; height: 77px; object-fit: contain; }
+.char3d-thumb.loading { aspect-ratio: 5 / 6; border-radius: 12px; background: linear-gradient(110deg, rgba(255,255,255,.05) 30%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.05) 70%) 0 0 / 200% 100%;
+  animation: holo-slide 1.2s linear infinite; }
 .intro-char.is-3d::before { content: none !important; }
 .intro-char.is-3d:focus-visible { outline: 3px dashed var(--cyan); outline-offset: 6px; border-radius: 24px; }
 @media (max-height: 720px) { .intro-char.is-3d { width: min(210px, 50vw); } }
@@ -612,34 +614,36 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .floor-glow { opacity: calc(.55 + var(--bass, 0) * .45 + var(--kick, 0) * .3); scale: 1 calc(1 + var(--kick, 0) * .25); transform-origin: 50% 100%; }
 .reflections { opacity: calc(.3 + var(--high, 0) * .5 + var(--kick, 0) * .3); }
 .lite .reflections { opacity: calc(.22 + var(--high, 0) * .35 + var(--kick, 0) * .2); }
-.mb-ball { scale: calc(1 + var(--kick, 0) * .1); box-shadow: 0 0 calc(18px + var(--kick, 0) * 46px) rgba(255,255,255,calc(.45 + var(--kick, 0) * .5)), inset -6px -8px 14px rgba(20,10,58,.6); }
+/* chỉ dùng opacity / transform theo nhịp (GPU xử lý, không phải vẽ lại); box-shadow, filter đổi liên tục rất nặng */
+.mb-ball { scale: calc(1 + var(--kick, 0) * .1); }
+.mirrorball::after { content: ''; position: absolute; left: 50%; bottom: -30%; width: 200%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,255,255,.55), transparent); opacity: calc(var(--kick, 0) * .9); }
 /* khán giả nhảy lên theo nhịp, lightstick sáng theo giọng */
 .crowd.front { translate: 0 calc(var(--kick, 0) * -12px); }
 .crowd.mid { translate: 0 calc(var(--kick, 0) * -8px); }
 .crowd.back { translate: 0 calc(var(--kick, 0) * -5px); }
 .lightsticks { translate: 0 calc(var(--kick, 0) * -10px); }
-.lightsticks i { filter: brightness(calc(.8 + var(--mid, 0) * .9)); }
 .lightsticks i::after { opacity: calc(.4 + var(--mid, 0) * .6); scale: calc(1 + var(--kick, 0) * .8); }
 /* sân khấu mini: đèn chiếu, màn LED, loa, viền sàn */
 .par::after { opacity: calc(.25 + var(--bass, 0) * .35 + var(--kick, 0) * .4); }
-.par::before { filter: brightness(calc(1 + var(--kick, 0) * 1.2)); }
 .led-wall { opacity: calc(.38 + var(--mid, 0) * .3 + var(--kick, 0) * .3); }
 .led-live::before { scale: calc(1 + var(--kick, 0) * .9); }
 /* loa: spectrum.js đặt transform của màng loa và biến --spk (0 → 1) trên từng loa ở mỗi khung hình, khớp từng tiếng trống */
-.speaker i { will-change: transform; box-shadow: 0 0 calc(var(--spk, 0) * 28px) rgba(255,138,216,.9); }
-.speaker { box-shadow: 0 8px 18px rgba(10,2,40,.6), 0 0 calc(var(--spk, 0) * 30px) rgba(255,63,180,.55); }
+.speaker i { will-change: transform; }
+.speaker::before { content: ''; position: absolute; inset: -14px; border-radius: 20px; pointer-events: none; z-index: -1;
+  background: radial-gradient(closest-side, rgba(255,63,180,.6), transparent); opacity: var(--spk, 0); }
 .speaker::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; pointer-events: none; border: 2px solid rgba(255,138,216,.9);
   opacity: calc(var(--spk, 0) * 1.1 - .15); scale: calc(1 + var(--spk, 0) * .14); }
-.floor-front { filter: brightness(calc(.85 + var(--kick, 0) * 1.1)); }
-.stage-floor .floor-top { filter: brightness(calc(1 + var(--kick, 0) * .25)); }
+.stage-floor::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 16px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); opacity: calc(var(--kick, 0) * .7); }
 /* setlist: con số và vòng đèn nảy theo nhịp */
 .slide .big-value { scale: calc(1 + var(--kick, 0) * .06); transition: scale .08s; }
 .slide::before { opacity: calc(.6 + var(--bass, 0) * .4); }
 .lite .slide::before { opacity: calc(.5 + var(--bass, 0) * .4); }
 /* đếm ngược, thẻ pass, thanh nhạc */
-.countdown div { box-shadow: 0 0 calc(var(--kick, 0) * 18px) rgba(255,138,216,.7); }
-.card { box-shadow: 0 20px 50px rgba(10,2,40,.65), 0 0 0 2px rgba(255,255,255,.35), 0 0 calc(var(--kick, 0) * 40px) rgba(255,138,216,.75); }
-.music.on .music-pill { box-shadow: var(--shadow), 0 0 0 1px rgba(255,138,216,.55), 0 0 calc(14px + var(--kick, 0) * 22px) rgba(255,63,180,.6); }
+/* thẻ pass: nảy nhẹ theo nhịp (transform, không vẽ lại) */
+.card { scale: calc(1 + var(--kick, 0) * .012); }
+.music.on .music-pill { box-shadow: var(--shadow), 0 0 0 1px rgba(255,138,216,.55), 0 0 18px rgba(255,63,180,.55); }
 /* loé sáng toàn màn hình rất nhẹ ở nhịp mạnh */
 .stage-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(120% 80% at 50% 100%, rgba(255,138,216,.5), rgba(127,233,255,.15) 45%, transparent 70%);
@@ -649,6 +653,16 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
   .crowd, .lightsticks, .slide .big-value, .mb-ball, .floor-glow { translate: none !important; scale: none !important; }
   .stage-bg::after { display: none; }
 }
+
+/* ---------- giảm tải cả trên máy tính ----------
+   Viền hologram xoay (@property --a) và chữ số lớn chạy màu buộc trình duyệt tính lại + vẽ lại mỗi khung hình.
+   Giữ nguyên màu, chỉ cho viền xoay chậm hẳn khi rê chuột vào khung; chữ số lớn đứng màu. */
+.glass::before, .lead::before, .slide p::before, .unlock::before, .toast::before, .countdown div::before, .ticket-stub::before { animation: none; }
+.glass:hover::before, .lead:hover::before { animation: holo-spin 6s linear infinite; }
+.big-value, .led-wall { animation: none; }
+.big-value { background-position: 30% 0; }
+/* lớp chỉ đổi opacity theo nhịp: tách lớp riêng để GPU tự xử lý */
+.mirrorball::after, .speaker::before, .speaker::after, .stage-floor::after, .stage-bg::after, .lightsticks i::after { will-change: opacity; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

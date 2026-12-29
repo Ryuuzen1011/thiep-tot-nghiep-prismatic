@@ -392,7 +392,7 @@ class Viewer {
   constructor(host) {
     this.host = host;
     const r = this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !Perf.lite, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.low ? 1 : Perf.lite ? 1.5 : 2));
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.lite ? 1.25 : 2));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.domElement.setAttribute('aria-hidden', 'true');
     this.scene = new THREE.Scene(); addLights(this.scene);
@@ -417,6 +417,8 @@ class Viewer {
     const screen = host.closest('.screen');
     if (screen) new MutationObserver(() => this.wake()).observe(screen, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => this.wake());
+    // perf.js hạ mức hiệu ứng khi máy bị giật -> giảm độ phân giải khung 3D
+    addEventListener('perfchange', () => { r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.low ? 1 : 1.25)); this.resize(); });
     Viewer.all.push(this);
     this.resize();
   }
@@ -499,7 +501,10 @@ class Viewer {
     this.raf = 0;
     if (!this.visible()) return;
     this.raf = requestAnimationFrame((x) => this.frame(x));
-    if (Perf.lite && this.lastFrame && ts - this.lastFrame < 31) return; // 30 khung hình/giây trên điện thoại
+    // điện thoại 30 khung hình/giây, máy yếu 24; khi đứng yên không nhạc và không ai chạm thì 20 là đủ mượt
+    const idle = !this.action && !(window.StageBeat && window.StageBeat.live);
+    const gap = Perf.low ? 41 : Perf.lite ? 31 : idle ? 33 : 0;
+    if (gap && this.lastFrame && ts - this.lastFrame < gap) return;
     this.lastFrame = ts;
     const t = now(), dt = this.lastT ? Math.min(t - this.lastT, 0.1) : 0; this.lastT = t;
     const s = this.state, st = this.stage;
@@ -558,11 +563,20 @@ function snapshot(ch, w, h) {
   scene.remove(m.root); m.dispose();
   return url;
 }
-function thumbUrl(ch) {
-  const key = charKey(ch);
-  let url = thumbCache.get(key);
-  if (!url) { url = snapshot(ch, 160, 192); thumbCache.set(key, url); }
-  return url;
+const thumbQueue = new Map(); let thumbBusy = false;
+function queueThumb(key, ch) {
+  if (!thumbQueue.has(key)) thumbQueue.set(key, ch);
+  if (!thumbBusy) { thumbBusy = true; requestAnimationFrame(nextThumb); }
+}
+function nextThumb() {
+  const it = thumbQueue.entries().next();
+  if (it.done) { thumbBusy = false; return; }
+  const [key, ch] = it.value; thumbQueue.delete(key);
+  const url = snapshot(ch, Perf.lite ? 128 : 160, Perf.lite ? 154 : 192);
+  thumbCache.set(key, url);
+  const sel = `img.char3d-thumb[data-k="${CSS.escape(encodeURIComponent(key))}"]`;
+  document.querySelectorAll(sel).forEach((img) => { img.src = url; img.classList.remove('loading'); img.removeAttribute('data-k'); });
+  requestAnimationFrame(nextThumb);
 }
 
 // ======================================================================
@@ -577,7 +591,13 @@ function boot() {
       if (!v) { v = new Viewer(el); viewers.set(el, v); if (opts.intro && cfg.model) v.useCustom(cfg.model); }
       v.set(ch);
     },
-    thumb: (ch) => `<img class="char3d-thumb" alt="" draggable="false" src="${thumbUrl(ch)}">`,
+    // ảnh đã có thì dùng ngay; chưa có thì trả ô chờ và tạo dần từng ảnh một (mỗi khung hình một ảnh) để không khựng trang
+    thumb: (ch) => {
+      const key = charKey(ch), url = thumbCache.get(key);
+      if (url) return `<img class="char3d-thumb" alt="" draggable="false" src="${url}">`;
+      queueThumb(key, ch);
+      return `<img class="char3d-thumb loading" alt="" draggable="false" data-k="${encodeURIComponent(key)}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
+    },
     image: (ch, w, h) => snapshot(ch, w, h),
   };
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') Viewer.all.forEach((v) => v.aim(e.clientX, e.clientY)); }, { passive: true });

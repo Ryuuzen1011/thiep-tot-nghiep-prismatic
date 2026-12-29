@@ -162,7 +162,10 @@
   function tick() {
     let d = Math.max(0, eventDate - Date.now()) / 1000;
     const parts = [[Math.floor(d / 86400), 'ngày'], [Math.floor(d / 3600) % 24, 'giờ'], [Math.floor(d / 60) % 60, 'phút'], [Math.floor(d) % 60, 'giây']];
-    $('#countdown').innerHTML = parts.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+    // chỉ đổi chữ số, không dựng lại HTML mỗi giây
+    const cd = $('#countdown');
+    if (cd.children.length !== parts.length) cd.innerHTML = parts.map(([, l]) => `<div><b></b><span>${l}</span></div>`).join('');
+    parts.forEach(([v], i) => { const b = cd.children[i].firstChild; if (b.textContent !== String(v)) b.textContent = v; });
   }
   tick(); setInterval(tick, 1000);
 

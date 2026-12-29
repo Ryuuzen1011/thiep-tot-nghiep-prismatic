@@ -13,7 +13,7 @@
   // ---------- kích thước ----------
   let W = 0, H = 0, N = 32;
   function resize() {
-    const dpr = (window.Perf && Perf.dpr) || Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = 1; // cột phổ mờ ở nền: độ phân giải 1x là đủ, nhẹ hơn nhiều
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -214,13 +214,14 @@
     const b = Math.min(1, bass * 0.6 + beat * 0.5);
     Object.assign(window.StageBeat, { beat, bass: bassN, kick, mid, high, live: isLive, kicks });
     // --beat làm trình duyệt tính lại style cả vùng sân khấu: chế độ nhẹ chỉ cập nhật ~12 lần/giây
-    if (!lite || t - lastBeatSet > 60) {
+    // biến nhịp làm trình duyệt tính lại style vùng sân khấu: cập nhật ~20 lần/giây (điện thoại ~11), chỉ trên khối đang hiện
+    if (t - lastBeatSet > (lite ? 90 : 50)) {
       lastBeatSet = t;
       const next = { beat: b, kick, bass: bassN, mid, high };
       for (const k in next) {
-        if (Math.abs(next[k] - vars[k]) < (lite ? 0.05 : 0.02)) continue;
+        if (Math.abs(next[k] - vars[k]) < (lite ? 0.06 : 0.04)) continue;
         vars[k] = next[k];
-        for (const el of beatTargets) el.style.setProperty('--' + k, next[k].toFixed(2));
+        for (const el of beatTargets) if (el.offsetParent !== null || el.classList.contains('stage-bg')) el.style.setProperty('--' + k, next[k].toFixed(2));
       }
     }
   }
