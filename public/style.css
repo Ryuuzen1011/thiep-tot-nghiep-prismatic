@@ -626,10 +626,10 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .led-wall { opacity: calc(.4 + var(--mid, 0) * .18 + var(--kick, 0) * .15); }
 .led-live::before { scale: calc(1 + var(--kick, 0) * .9); }
 /* loa: spectrum.js đặt transform của màng loa và biến --spk (0 → 1) trên từng loa ở mỗi khung hình, khớp từng tiếng trống */
-.speaker i { will-change: transform; box-shadow: 0 0 calc(var(--spk, 0) * 18px) rgba(255,138,216,.85); }
-.speaker { box-shadow: 0 8px 18px rgba(10,2,40,.6), 0 0 calc(var(--spk, 0) * 18px) rgba(255,63,180,.5); }
+.speaker i { will-change: transform; box-shadow: 0 0 calc(var(--spk, 0) * 28px) rgba(255,138,216,.9); }
+.speaker { box-shadow: 0 8px 18px rgba(10,2,40,.6), 0 0 calc(var(--spk, 0) * 30px) rgba(255,63,180,.55); }
 .speaker::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; pointer-events: none; border: 2px solid rgba(255,138,216,.9);
-  opacity: calc(var(--spk, 0) * .8 - .15); scale: calc(1 + var(--spk, 0) * .08); }
+  opacity: calc(var(--spk, 0) * 1.1 - .15); scale: calc(1 + var(--spk, 0) * .14); }
 .floor-front { filter: brightness(calc(.9 + var(--kick, 0) * .5)); }
 .stage-floor .floor-top { filter: brightness(calc(1 + var(--kick, 0) * .12)); }
 /* setlist: con số và vòng đèn nảy theo nhịp */

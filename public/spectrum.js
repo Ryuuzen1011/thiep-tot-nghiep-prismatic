@@ -80,6 +80,7 @@
   let bf = null, prevSub = 0, subAvg = 0.3, sub = 0, subEnv = 0;
   const fluxHist = new Float32Array(48); let fh = 0;
   const pending = [];
+  let spkKick = 0; // nhịp riêng cho loa: bắt mọi nhịp trống, mạnh như bản cũ
   // ---------- bản đồ nhịp dựng sẵn (assets/music/*.beats.json, tạo bằng tools/beatmap.html) ----------
   // Có bản đồ: nhịp lấy theo vị trí phát của bài (audio.currentTime) nên khớp tuyệt đối, kể cả khi tua / lặp lại.
   let map = null, bi = 0, lastPos = -1, ctLast = -1, ctAt = 0;
@@ -105,6 +106,7 @@
     while (bi < map.beats.length && map.beats[bi] <= pos) {
       const st = map.strength[bi] ?? 1;
       // chỉ nhịp trống đủ mạnh mới bật hiệu ứng (bỏ nhịp phụ), cường độ 0,5–0,85
+      if (pos - map.beats[bi] < 0.12 && st > 0.08) spkKick = Math.max(spkKick, 0.62 + 0.38 * st); // loa: mọi nhịp
       if (pos - map.beats[bi] < 0.12 && st > 0.35) { kick = Math.max(kick, 0.5 + 0.35 * st); lastKick = t; kicks++; }
       bi++;
     }
@@ -116,6 +118,7 @@
   function detectBeat(t) {
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
     kick *= Math.exp(-dt * 7);
+    spkKick *= Math.exp(-dt * 6);
     subEnv = Math.max(0, subEnv - dt * 4.5);
     const m = M(), an = m && m.beatAnalyser, live = !!(an && m.audible());
     if (map && m && m.audio && m.audible()) { fromMap(t, m); return; }
@@ -141,7 +144,7 @@
       const target = Math.max(0, Math.min(1, (sub - subAvg * 0.85) * 3.2));
       if (target > subEnv) pending.length ? (subEnv = Math.max(subEnv, target * 0.6)) : (subEnv = target);
     } else { prevSub = 0; }
-    while (pending.length && pending[0] <= t) { pending.shift(); kick = 1; subEnv = Math.max(subEnv, 0.9); }
+    while (pending.length && pending[0] <= t) { pending.shift(); kick = 1; spkKick = 1; subEnv = Math.max(subEnv, 0.9); }
   }
 
   // màng loa: đặt trực tiếp transform mỗi khung hình (chỉ vài phần tử nhỏ, không tính lại style cả trang)
@@ -149,11 +152,11 @@
   let spkLast = -1;
   function driveSpeakers() {
     if (!speakers.length || !speakers[0].el.offsetParent) return;
-    const v = Math.min(1, subEnv * 0.35 + kick * 0.6);
+    const v = Math.min(1, subEnv * 0.45 + spkKick * 0.8);
     if (Math.abs(v - spkLast) < 0.01) return; spkLast = v;
     for (const s of speakers) {
       s.el.style.setProperty('--spk', v.toFixed(3));
-      s.cones.forEach((c, i) => { c.style.transform = `scale(${(1 + v * (i ? 0.1 : 0.15)).toFixed(3)})`; });
+      s.cones.forEach((c, i) => { c.style.transform = `scale(${(1 + v * (i ? 0.16 : 0.24)).toFixed(3)})`; });
     }
   }
 

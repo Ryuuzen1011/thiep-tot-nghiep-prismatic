@@ -59,7 +59,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - **Bản đồ nhịp dựng sẵn**: `assets/music/stars-converge.beats.json` (tempo **139,5 BPM**, 440 nhịp trống + độ mạnh, mức bass mỗi 20ms). Nhịp lấy theo vị trí đang phát của bài (`audio.currentTime`, trừ độ trễ ra loa) nên khớp tuyệt đối, kể cả khi tua/lặp.
 - Không có bản đồ → tự bắt nhịp trực tiếp (spectral flux dải 40–150 Hz), kém chính xác hơn.
 - Biến CSS đặt trên các khối sân khấu: `--kick` (xung mỗi nhịp trống), `--bass`, `--mid`, `--high` (0→1); `window.StageBeat` cho JS.
-- **Loa**: màng loa được đặt transform trực tiếp mỗi khung hình (biến `--spk` trên từng loa), nảy đúng lúc trống (mức ~0,4–0,5) + glow hồng ở màng loa và thân loa.
+- **Loa**: màng loa được đặt transform trực tiếp mỗi khung hình (biến `--spk` trên từng loa), **dùng nhịp riêng (`spkKick`) bắt mọi nhịp trống như bản cũ**, nảy mạnh (mức ~0,6–0,8, màng loa phóng 24%) + glow hồng đậm. Các hiệu ứng khác vẫn chỉ theo nhịp mạnh.
 - **Chỉ nhịp trống mạnh** (độ mạnh > 0,35 trong bản đồ nhịp) mới bật hiệu ứng, cường độ 0,5–0,85; ~8 nhịp / 8 giây.
 - Theo **kick**: khán giả nhảy (7px), lightstick nảy, quả cầu disco glow, đèn chiếu trên giàn sáng lên, màn LED, chấm LIVE, sàn LED sáng, con số setlist nảy, đếm ngược / thẻ pass / thanh nhạc glow, pháo hoa (khi kick > 0,6), Mochi nhún, loé rất nhẹ đáy màn hình.
 - Theo **bass**: ánh sàn, vòng đèn sau con số. **Mid**: lightstick sáng, nốt nhạc bay dày hơn. **High**: laser, đốm phản chiếu disco.
