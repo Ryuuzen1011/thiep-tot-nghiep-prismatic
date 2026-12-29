@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Danh sách khách · Grad Tour</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,800;1,900&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/shared.css" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    body { padding: 24px 16px; }
+    .wrap { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+    .summary { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+    .summary .glass { width: auto; max-width: none; flex: 1; min-width: 140px; padding: 14px; }
+    .summary b { display: block; font: 900 italic 2rem 'Exo 2'; color: #fff; text-shadow: 2px 0 rgba(255,63,180,.8), -2px 0 rgba(127,233,255,.8); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 16px; overflow: hidden; backdrop-filter: blur(14px); }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(201,182,255,.15); vertical-align: middle; }
+    th { background: var(--field); font-size: .85rem; color: var(--muted); }
+    td .mini { width: 44px; height: 52px; }
+    .pill { padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .85rem; color: var(--ink); }
+    .yes { background: var(--holo); } .maybe { background: var(--gold); } .no { background: var(--lilac); }
+    .scroll { overflow-x: auto; }
+    form.glass { max-width: 420px; margin: 40px auto; }
+  </style>
+</head>
+<body>
+  <div class="stage-bg" aria-hidden="true"><div class="dome"></div><div class="floor-glow"></div></div>
+  <div class="wrap">
+    <form class="glass" id="login">
+      <div class="tag">ADMIN</div>
+      <label class="field">Mật khẩu (ADMIN_KEY)<input type="password" id="key" required autocomplete="current-password" /></label>
+      <p class="error" id="err"></p>
+      <button class="btn primary big">Xem danh sách</button>
+    </form>
+
+    <div id="list" class="hidden">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h1>Danh sách khách</h1>
+        <div class="row"><button class="btn small" id="reload">↻ Tải lại</button><button class="btn small primary" id="csv">⬇ CSV</button></div>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Tên</th><th>Trạng thái</th><th>Số người</th><th>SĐT</th><th>Lời nhắn</th><th>Thời gian</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <script src="/character.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const LABEL = { yes: 'Sẽ đến', maybe: 'Có thể', no: 'Không đến' };
+    let key = sessionStorage.getItem('cp_admin') || '';
+    let data = [];
+
+    async function load() {
+      const res = await fetch('/api/rsvps', { headers: { 'x-admin-key': key } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || 'Lỗi');
+      data = body.rows;
+      sessionStorage.setItem('cp_admin', key);
+      $('#login').classList.add('hidden');
+      $('#list').classList.remove('hidden');
+      render();
+    }
+
+    function render() {
+      const yes = data.filter((r) => r.attending === 'yes');
+      const people = yes.reduce((s, r) => s + (r.guests || 0), 0);
+      const count = (a) => data.filter((r) => r.attending === a).length;
+      $('#summary').innerHTML = [
+        ['Tổng phản hồi', data.length], ['Sẽ đến', yes.length], ['Tổng số người', people], ['Có thể', count('maybe')], ['Không đến', count('no')],
+      ].map(([l, v]) => `<div class="glass"><b>${v}</b>${l}</div>`).join('');
+      $('#rows').innerHTML = data.map((r) => `<tr>
+        <td><div class="mini">${Character.render(r.character || {}, { static: true })}</div></td>
+        <td><b>${esc(r.name)}</b></td>
+        <td><span class="pill ${esc(r.attending)}">${LABEL[r.attending] || esc(r.attending)}</span></td>
+        <td>${r.guests ?? ''}</td>
+        <td>${esc(r.phone)}</td>
+        <td>${esc(r.message)}</td>
+        <td class="muted small">${new Date(r.updated_at || r.created_at).toLocaleString('vi-VN')}</td></tr>`).join('')
+        || '<tr><td colspan="7" class="muted">Chưa có ai đăng ký.</td></tr>';
+    }
+
+    $('#login').onsubmit = (e) => {
+      e.preventDefault();
+      key = $('#key').value;
+      $('#err').textContent = '';
+      load().catch((ex) => ($('#err').textContent = ex.message));
+    };
+    $('#reload').onclick = () => load().catch((ex) => alert(ex.message));
+    $('#csv').onclick = () => {
+      const cols = ['name', 'attending', 'guests', 'phone', 'message', 'created_at'];
+      const q = (v) => `"${String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
+      const csv = '\ufeff' + [cols.join(','), ...data.map((r) => cols.map((c) => q(r[c])).join(','))].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'danh-sach-khach.csv';
+      a.click();
+    };
+    if (key) load().catch(() => sessionStorage.removeItem('cp_admin'));
+  </script>
+</body>
+</html>

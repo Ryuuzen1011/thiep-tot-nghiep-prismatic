@@ -1,0 +1,16 @@
+{
+  "name": "grad-tour-prismatic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Thiệp mời lễ tốt nghiệp phong cách concert Prismatic (TFT), có RSVP backend",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env dev-server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,64 @@
+// ======================================================
+//  SỬA THÔNG TIN CỦA BẠN Ở ĐÂY
+// ======================================================
+window.INVITE = {
+  graduate: 'Tên Của Bạn',            // tên người tốt nghiệp
+  school: 'Học viện Kỹ thuật Mật mã',
+  major: 'Ngành Công nghệ Thông tin',
+  // Thời gian buổi lễ (giờ Việt Nam, định dạng ISO). Giờ 08:00 là tạm, sửa khi có lịch chính thức.
+  eventISO: '2027-01-28T08:00:00+07:00',
+  timeText: '08:00 sáng, Thứ Năm, 28/01/2027',
+  venue: 'Học viện Kỹ thuật Mật mã',
+  address: 'Số 141 Chiến Thắng, Tân Triều, Thanh Trì, Hà Nội',
+  mapUrl: 'https://www.google.com/maps/search/?api=1&query=H%E1%BB%8Dc+vi%E1%BB%87n+K%E1%BB%B9+thu%E1%BA%ADt+M%E1%BA%ADt+m%C3%A3+141+Chi%E1%BA%BFn+Th%E1%BA%AFng',
+  contact: 'Zalo: 09xx xxx xxx',
+
+  // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).
+  // Nhạc tự phát khi khách bấm "Mở Checkpoint" (trình duyệt chặn tự phát trước khi người dùng bấm).
+  music: {
+    src: '/assets/music/stars-converge.mp3',
+    title: 'Stars Converge',
+    artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
+    volume: 0.45, // 0 → 1
+  },
+
+  // Các "stat" hiện ra theo kiểu Checkpoint. Mỗi stat mở khoá 1 trait cho nhân vật.
+  // unlock: "<nhóm>:<id>" lấy từ danh sách TRAITS trong character.js
+  stats: [
+    {
+      kicker: 'Hành trình của mình',
+      value: '4',
+      unit: 'năm',
+      text: 'đại học. Tức là khoảng 1.460 ngày đi học, nghỉ học và… suy nghĩ có nên đi học không.',
+      unlock: 'outfit:hoodie',
+    },
+    {
+      kicker: 'Chỉ số sinh tồn',
+      value: '137',
+      unit: 'deadline',
+      text: 'đã được vượt qua. Phần lớn trong số đó vào lúc 23:59.',
+      unlock: 'face:sleepy',
+    },
+    {
+      kicker: 'Nhiên liệu',
+      value: '812',
+      unit: 'ly cà phê',
+      text: 'Top 1% người uống cà phê nhiều nhất khoa (số liệu tự khai báo).',
+      unlock: 'aura:fire',
+    },
+    {
+      kicker: 'Trùm cuối',
+      value: '1',
+      unit: 'khoá luận',
+      text: 'đã bị hạ gục. Hội đồng gật đầu. Màn hình hiện chữ CLEAR.',
+      unlock: 'item:diploma',
+    },
+    {
+      kicker: 'Phần thưởng',
+      value: '∞',
+      unit: 'lời cảm ơn',
+      text: 'dành cho những người đã ở bên mình suốt chặng đường. Trong đó có bạn.',
+      unlock: 'hat:grad',
+    },
+  ],
+};
