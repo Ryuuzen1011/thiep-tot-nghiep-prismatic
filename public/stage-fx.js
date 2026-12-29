@@ -55,7 +55,7 @@
     // pháo hoa: theo nhịp khi có nhạc, thưa hơn khi chưa có
     nextFw -= dt; nextNote -= dt;
     // pháo hoa theo xung trống (kick): mỗi nhịp mạnh bắn một quả, tối đa ~1 quả / 0,7s
-    const hit = sb.live && (sb.kick || 0) > 0.95 && prevBeat <= 0.95 && t - lastBeatFw > 700;
+    const hit = sb.live && (sb.kick || 0) > 0.6 && prevBeat <= 0.6 && t - lastBeatFw > 700;
     prevBeat = sb.kick || 0;
     if (hit) { launch(); lastBeatFw = t; }
     if (nextFw <= 0) { launch(); nextFw = sb.live ? rnd(2500, 4500) : rnd(3800, 6500); }

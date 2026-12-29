@@ -104,7 +104,8 @@
     lastPos = pos;
     while (bi < map.beats.length && map.beats[bi] <= pos) {
       const st = map.strength[bi] ?? 1;
-      if (pos - map.beats[bi] < 0.12 && st > 0.08) { kick = Math.max(kick, 0.62 + 0.38 * st); lastKick = t; kicks++; }
+      // chỉ nhịp trống đủ mạnh mới bật hiệu ứng (bỏ nhịp phụ), cường độ 0,5–0,85
+      if (pos - map.beats[bi] < 0.12 && st > 0.35) { kick = Math.max(kick, 0.5 + 0.35 * st); lastKick = t; kicks++; }
       bi++;
     }
     const e = map.env[Math.max(0, Math.floor(pos * map.rate))] / 99 || 0;
@@ -114,7 +115,7 @@
 
   function detectBeat(t) {
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
-    kick *= Math.exp(-dt * 6);
+    kick *= Math.exp(-dt * 7);
     subEnv = Math.max(0, subEnv - dt * 4.5);
     const m = M(), an = m && m.beatAnalyser, live = !!(an && m.audible());
     if (map && m && m.audio && m.audible()) { fromMap(t, m); return; }
@@ -148,11 +149,11 @@
   let spkLast = -1;
   function driveSpeakers() {
     if (!speakers.length || !speakers[0].el.offsetParent) return;
-    const v = Math.min(1, subEnv * 0.45 + kick * 0.8);
+    const v = Math.min(1, subEnv * 0.35 + kick * 0.6);
     if (Math.abs(v - spkLast) < 0.01) return; spkLast = v;
     for (const s of speakers) {
       s.el.style.setProperty('--spk', v.toFixed(3));
-      s.cones.forEach((c, i) => { c.style.transform = `scale(${(1 + v * (i ? 0.16 : 0.24)).toFixed(3)})`; });
+      s.cones.forEach((c, i) => { c.style.transform = `scale(${(1 + v * (i ? 0.1 : 0.15)).toFixed(3)})`; });
     }
   }
 
