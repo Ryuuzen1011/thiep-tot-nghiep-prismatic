@@ -2,9 +2,10 @@
 //  SỬA THÔNG TIN CỦA BẠN Ở ĐÂY
 // ======================================================
 window.INVITE = {
-  graduate: 'Tên Của Bạn',            // tên người tốt nghiệp
+  graduate: 'Nguyễn Thế Minh Đức',    // tên người tốt nghiệp
+  className: 'AT19D',                 // lớp
   school: 'Học viện Kỹ thuật Mật mã',
-  major: 'Ngành Công nghệ Thông tin',
+  major: 'Ngành An toàn thông tin',
   // Thời gian buổi lễ (giờ Việt Nam, định dạng ISO). Giờ 08:00 là tạm, sửa khi có lịch chính thức.
   eventISO: '2027-01-28T08:00:00+07:00',
   timeText: '08:00 sáng, Thứ Năm, 28/01/2027',
@@ -14,7 +15,7 @@ window.INVITE = {
   contact: 'Zalo: 09xx xxx xxx',
 
   // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).
-  // Nhạc tự phát khi khách bấm "Mở Checkpoint" (trình duyệt chặn tự phát trước khi người dùng bấm).
+  // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
   music: {
     src: '/assets/music/stars-converge.mp3',
     title: 'Stars Converge',
@@ -22,14 +23,16 @@ window.INVITE = {
     volume: 0.45, // 0 → 1
   },
 
-  // Các "stat" hiện ra theo kiểu Checkpoint. Mỗi stat mở khoá 1 trait cho nhân vật.
+  // Các "stat" hiện ra trong setlist. Mỗi stat mở khoá 1 trait cho nhân vật.
+  // value: số thập phân dùng dấu phẩy (vd. '4,5'), hàng nghìn dùng dấu chấm (vd. '1.640').
   // unlock: "<nhóm>:<id>" lấy từ danh sách TRAITS trong character.js
+  // badge (tuỳ chọn): chữ hiện trên huy hiệu lớn ở slide đó (vd. 'CLEAR')
   stats: [
     {
       kicker: 'Hành trình của mình',
-      value: '4',
+      value: '4,5',
       unit: 'năm',
-      text: 'đại học. Tức là khoảng 1.460 ngày đi học, nghỉ học và… suy nghĩ có nên đi học không.',
+      text: 'đại học. Tức là khoảng 1.640 ngày đi học, nghỉ học và… suy nghĩ có nên đi học không.',
       unlock: 'outfit:hoodie',
     },
     {
@@ -50,7 +53,8 @@ window.INVITE = {
       kicker: 'Trùm cuối',
       value: '1',
       unit: 'khoá luận',
-      text: 'đã bị hạ gục. Hội đồng gật đầu. Màn hình hiện chữ CLEAR.',
+      text: 'đã bị hạ gục. Hội đồng gật đầu.',
+      badge: 'CLEAR',
       unlock: 'item:diploma',
     },
     {

@@ -19,7 +19,7 @@
   audio.loop = true;
   audio.preload = 'metadata';
   audio.muted = pref.muted;
-  window.BGMusic = { audio }; // để visualizer.js lấy dữ liệu phổ nhạc
+  window.BGMusic = { audio }; // để spectrum.js lấy dữ liệu phổ nhạc
 
   // âm lượng thật = vol người chọn × hệ số fade (để fade không làm lệch thanh âm lượng)
   let fade = 0, fadeId = 0;

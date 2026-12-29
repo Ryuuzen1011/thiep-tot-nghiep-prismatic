@@ -76,6 +76,8 @@
       <div class="big-value" data-v="${esc(s.value)}">${esc(s.value)}</div>
       <div class="unit">${esc(s.unit)}</div>
       <p>${esc(s.text)}</p>
+      ${s.badge ? `<div class="clear-badge" role="img" aria-label="${esc(s.badge)}"><div class="cb-plate">
+        <span class="cb-check" aria-hidden="true">✔</span><span class="cb-text">${esc(s.badge)}</span></div></div>` : ''}
       ${unlockHtml}
       ${idx === 0 ? '<div class="hint">Chạm để tiếp tục ›</div>' : ''}`;
     $('#slide').style.animation = 'none'; void $('#slide').offsetWidth; $('#slide').style.animation = 'enter .45s';
@@ -83,13 +85,18 @@
     timer = setTimeout(next, DUR);
   }
 
+  // Đếm số kiểu Việt Nam: '1.640' (dấu chấm hàng nghìn), '4,5' (dấu phẩy thập phân)
   function countUp(el) {
-    const target = parseInt(el.dataset.v.replace(/\D/g, ''), 10);
-    if (!/^\d[\d.,]*$/.test(el.dataset.v) || !target || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const raw = el.dataset.v;
+    if (!/^\d[\d.]*(,\d+)?$/.test(raw) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dec = (raw.split(',')[1] || '').length;
+    const target = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
+    if (!target) return;
+    const fmtNum = { minimumFractionDigits: dec, maximumFractionDigits: dec };
     const t0 = performance.now();
     const step = (t) => {
       const p = Math.min(Math.max((t - t0) / 900, 0), 1);
-      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('vi-VN');
+      el.textContent = (target * (1 - Math.pow(1 - p, 3))).toLocaleString('vi-VN', fmtNum);
       if (p < 1) requestAnimationFrame(step); else el.textContent = el.dataset.v;
     };
     requestAnimationFrame(step);
@@ -110,7 +117,8 @@
   // ---------- event ----------
   const eventDate = new Date(CFG.eventISO);
   $('#ev-name').textContent = CFG.graduate;
-  $('#ev-school').textContent = `${CFG.major} · ${CFG.school}`;
+  const studyInfo = [CFG.className && `Lớp ${CFG.className}`, CFG.major, CFG.school].filter(Boolean).join(' · ');
+  $('#ev-school').textContent = studyInfo;
   $('#ev-time').textContent = CFG.timeText;
   $('#ev-venue').textContent = CFG.venue;
   $('#ev-address').textContent = CFG.address;
@@ -257,7 +265,7 @@
       text: `Lễ tốt nghiệp của ${CFG.graduate} 🎓`,
       dates: `${fmt(eventDate)}/${fmt(end)}`,
       location: `${CFG.venue}, ${CFG.address}`,
-      details: `${CFG.major} · ${CFG.school}\n${location.origin}`,
+      details: `${studyInfo}\n${location.origin}`,
     });
     return `https://calendar.google.com/calendar/render?${q}`;
   }
