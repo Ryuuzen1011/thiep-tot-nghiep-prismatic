@@ -21,6 +21,10 @@
       { id: 'happy', label: 'Vui vẻ' },
       { id: 'wink', label: 'Nháy mắt' },
       { id: 'star', label: 'Mắt sao' },
+      { id: 'laugh', label: 'Cười lớn' },
+      { id: 'love', label: 'Mắt tim' },
+      { id: 'surprised', label: 'Ngạc nhiên' },
+      { id: 'cool', label: 'Kính râm' },
       { id: 'sleepy', label: 'Thức trắng', rare: true },
     ],
     outfit: [
@@ -125,27 +129,65 @@
       <path d="M50 80 C50 52 70 40 100 40 C130 40 150 52 150 80 L153 112 C155 138 132 148 100 148 C68 148 45 138 47 112 Z" fill="${skin}"/>`;
   }
 
+  // Biểu cảm. Ngoài các mặt chọn được trong Lab còn có 'dizzy', 'shy' chỉ hiện khi khách chạm vào nhân vật (mascot-fx.js).
   function face(type) {
+    const line = (d, w = 5) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const eye = (x) => `<ellipse cx="${x}" cy="98" rx="8" ry="11" fill="${INK}"/><circle cx="${x + 3}" cy="93" r="3" fill="#fff"/>`;
-    const arc = (x) => `<path d="M${x - 9} 101 Q${x} 87 ${x + 9} 101" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+    const arc = (x) => line(`M${x - 9} 101 Q${x} 87 ${x + 9} 101`);
+    const down = (x) => line(`M${x - 9} 97 Q${x} 104 ${x + 9} 97`);
     const star = (x) => `<path transform="translate(${x} 98)" d="M0-12 L3.5-4 12-3.5 5.5 2.5 7.5 11 0 6.5-7.5 11-5.5 2.5-12-3.5-3.5-4Z" fill="#FFD84D" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
-    const sleepy = (x) => `<path d="M${x - 9} 97 Q${x} 104 ${x + 9} 97" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    let eyes;
+    const heart = (x) => `<path transform="translate(${x} 99) scale(1.25)" d="M0 7 C-11-1-10-12-3-11.5 C-1-11.2 0-9.5 0-8 C0-9.5 1-11.2 3-11.5 C10-12 11-1 0 7Z" fill="#FF4F8B" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="${x - 4}" cy="91" r="2" fill="#fff" opacity=".8"/>`;
+    const bigEye = (x) => `<circle cx="${x}" cy="97" r="10.5" fill="${INK}"/><circle cx="${x + 3.5}" cy="92.5" r="3.8" fill="#fff"/><circle cx="${x - 3.5}" cy="102" r="1.6" fill="#fff"/>`;
+    const spiral = (x) => line(`M${x} 98 m-1 0 a1 1 0 1 1 2 0 a3 3 0 1 1 -6 0 a5 5 0 1 1 10 0 a7.5 7.5 0 1 1 -15 0`, 2.6);
+    const lens = (x) => `<path d="M${x - 17} 89 H${x + 17} L${x + 14} 104 Q${x + 12} 111 ${x + 5} 111 H${x - 5} Q${x - 12} 111 ${x - 14} 104 Z" fill="#161229" stroke="#FF8AD8" stroke-width="1.6"/>
+      <path d="M${x - 11} 93 L${x - 4} 93 L${x - 8} 103 Z" fill="#fff" opacity=".45"/>`;
+    const blush = (rx = 9, ry = 5, op = 0.6) => `<ellipse cx="64" cy="117" rx="${rx}" ry="${ry}" fill="#FF8FB8" opacity="${op}"/><ellipse cx="136" cy="117" rx="${rx}" ry="${ry}" fill="#FF8FB8" opacity="${op}"/>`;
+    const smile = line('M92 119 Q96 124 100 119 Q104 124 108 119', 3.5);
+
+    let eyes, mouth = smile, cheeks = blush();
     switch (type) {
       case 'happy': eyes = arc(78) + arc(122); break;
       case 'wink': eyes = eye(78) + arc(122); break;
       case 'star': eyes = star(78) + star(122); break;
       case 'sleepy':
-        eyes = sleepy(78) + sleepy(122) +
+        eyes = down(78) + down(122) +
           `<text class="zzz" x="150" y="62" font-family="sans-serif" font-weight="900" font-size="18" fill="#A3FF3F">z</text>
            <text class="zzz" style="animation-delay:.6s" x="162" y="46" font-family="sans-serif" font-weight="900" font-size="13" fill="#A3FF3F">z</text>`;
+        mouth = `<ellipse cx="100" cy="122" rx="4" ry="5" fill="${INK}"/>`;
         break;
-      default: eyes = eye(78) + eye(122);
+      case 'laugh':
+        eyes = line('M70 92 L84 99 L70 106') + line('M130 92 L116 99 L130 106');
+        mouth = `<path d="M86 113 Q100 136 114 113 Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M93 123 Q100 119 107 123 Q100 131 93 123Z" fill="#FF6F91"/>`;
+        cheeks = blush(10, 6, 0.75);
+        break;
+      case 'love':
+        eyes = heart(78) + heart(122);
+        mouth = line('M92 117 Q100 127 108 117', 3.5);
+        cheeks = blush(11, 6, 0.8);
+        break;
+      case 'surprised':
+        eyes = `<g class="blink">${bigEye(78) + bigEye(122)}</g>` + line('M68 79 Q76 74 84 78', 3.5) + line('M116 78 Q124 74 132 79', 3.5);
+        mouth = `<ellipse cx="100" cy="124" rx="6" ry="7.5" fill="${INK}"/>`;
+        break;
+      case 'cool':
+        eyes = lens(78) + lens(122) + `<path d="M95 93 Q100 90 105 93" fill="none" stroke="#161229" stroke-width="4"/>`;
+        mouth = line('M93 121 Q103 126 110 117', 3.5);
+        break;
+      case 'dizzy':
+        eyes = spiral(78) + spiral(122);
+        mouth = line('M87 121 Q91 116 95 121 T103 121 T111 121', 3.2);
+        break;
+      case 'shy':
+        eyes = down(78) + down(122);
+        mouth = line('M94 121 Q97 118 100 121 Q103 124 106 121', 3);
+        cheeks = blush(13, 7.5, 0.85) +
+          `<path d="M56 114 l-3 6 M63 114 l-3 6 M70 114 l-3 6 M130 114 l-3 6 M137 114 l-3 6 M144 114 l-3 6" stroke="#E4507F" stroke-width="2" stroke-linecap="round"/>`;
+        break;
+      default: eyes = `<g class="blink">${eye(78) + eye(122)}</g>`;
     }
-    const mouth = type === 'sleepy'
-      ? `<ellipse cx="100" cy="122" rx="4" ry="5" fill="${INK}"/>`
-      : `<path d="M92 119 Q96 124 100 119 Q104 124 108 119" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    return `${eyes}<ellipse cx="64" cy="117" rx="9" ry="5" fill="#FF8FB8" opacity=".6"/><ellipse cx="136" cy="117" rx="9" ry="5" fill="#FF8FB8" opacity=".6"/>${mouth}`;
+    return `<g class="face">${eyes}${cheeks}${mouth}</g>`;
   }
 
   function hat(type, skin) {
@@ -206,5 +248,5 @@
     </svg>`;
   }
 
-  window.Character = { COLORS, TRAITS, GROUP_LABELS, DEFAULT, BASE_UNLOCKED, render };
+  window.Character = { COLORS, TRAITS, GROUP_LABELS, DEFAULT, BASE_UNLOCKED, render, face };
 })();

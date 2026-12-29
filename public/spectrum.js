@@ -2,14 +2,12 @@
 // Đồng thời đặt biến CSS --beat (0 → 1) theo tiếng bass để đèn sân khấu nháy theo nhịp.
 //
 // Lấy âm thanh từ thẻ audio của music.js (window.BGMusic.audio), theo cách an toàn nhất cho từng trình duyệt:
-//  - Chrome/Edge: audio.captureStream() → chỉ phân tích, nhạc vẫn phát như cũ (không đi qua Web Audio).
-//  - Firefox/Safari: createMediaElementSource, nhưng chỉ khi AudioContext đã chạy, để không bao giờ làm mất tiếng.
+//  (music.js lo phần nối Web Audio an toàn cho từng trình duyệt và cung cấp window.BGMusic.analyser)
 // Chưa có nhạc (hoặc tắt tiếng) thì cột chạy sóng nhẹ ở chế độ chờ.
 (function () {
   const cv = document.querySelector('.stage-bg .spectrum');
   if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx = cv.getContext('2d');
-  const root = document.documentElement;
   const HOLO = ['#ff8ad8', '#c9b6ff', '#7fe9ff', '#b8ffdf', '#ffd36b'];
 
   // ---------- kích thước ----------
@@ -24,60 +22,10 @@
   resize();
   window.addEventListener('resize', resize);
 
-  // ---------- Web Audio ----------
-  const getAudio = () => window.BGMusic && window.BGMusic.audio;
-  const isFirefox = /firefox/i.test(navigator.userAgent);
-  let actx = null, analyser = null, freq = null, mode = null, streamSrc = null, trackId = null;
-
-  function ensureCtx() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    if (!actx) {
-      actx = new AC();
-      analyser = actx.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0.72;
-      freq = new Uint8Array(analyser.frequencyBinCount);
-    }
-    if (actx.state === 'suspended') actx.resume().catch(() => {});
-    return actx;
-  }
-
-  function connect() {
-    const audio = getAudio();
-    if (!audio || !actx || mode === 'element') return;
-    try {
-      if (!isFirefox && typeof audio.captureStream === 'function') {
-        if (audio.paused) return;                       // track chỉ có khi đang phát
-        const track = audio.captureStream().getAudioTracks()[0];
-        if (!track || track.id === trackId) return;
-        if (streamSrc) streamSrc.disconnect();
-        streamSrc = actx.createMediaStreamSource(new MediaStream([track]));
-        streamSrc.connect(analyser);
-        if (mode !== 'stream') {                        // nối ra loa qua gain = 0 để analyser luôn được xử lý
-          const mute = actx.createGain();
-          mute.gain.value = 0;
-          analyser.connect(mute).connect(actx.destination);
-        }
-        trackId = track.id;
-        mode = 'stream';
-      } else {
-        if (actx.state !== 'running') return;           // context chưa chạy mà nối vào là mất tiếng
-        actx.createMediaElementSource(audio).connect(analyser);
-        analyser.connect(actx.destination);
-        mode = 'element';
-      }
-    } catch (err) {
-      console.warn('[spectrum] Không phân tích được nhạc, dùng chế độ chờ', err);
-    }
-  }
-
-  // AudioContext phải được tạo/resume trong thao tác của người dùng (Safari, iOS)
-  const onGesture = () => { if (ensureCtx()) setTimeout(connect, 0); };
-  ['click', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, onGesture, true));
-  const audio = getAudio();
-  if (audio) audio.addEventListener('playing', () => { if (actx) { ensureCtx(); connect(); } });
-
+  // ---------- nguồn âm thanh: analyser do music.js tạo (window.BGMusic) ----------
+  const M = () => window.BGMusic;
+  let freq = null, isLive = false;
+  window.StageBeat = { beat: 0, bass: 0, live: false }; // stage-fx.js đọc để bắn pháo hoa theo nhịp
   // ---------- phân tích ----------
   let lvl = new Float32Array(64), peak = new Float32Array(64);
   let bass = 0, bassAvg = 0.2, beat = 0;
@@ -89,9 +37,11 @@
   };
 
   function analyse(t) {
-    const a = getAudio();
-    const live = mode && analyser && a && !a.paused && !a.muted && a.volume > 0.01 && actx.state === 'running';
+    const m = M(), analyser = m && m.analyser;
+    const live = !!(analyser && m.audible());
+    isLive = live;
     if (live) {
+      if (!freq || freq.length !== analyser.frequencyBinCount) freq = new Uint8Array(analyser.frequencyBinCount);
       analyser.getByteFrequencyData(freq);
       for (let i = 0; i < N; i++) {
         const [lo, hi] = band(i, N, freq.length);
@@ -153,11 +103,19 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  let raf = 0;
+  // --beat chỉ đặt trên các khối dùng nó (không đặt ở <html>) và chỉ khi đổi đáng kể,
+  // để trình duyệt không phải tính lại style cả trang mỗi khung hình (quan trọng trên điện thoại)
+  const beatTargets = [document.querySelector('.stage-bg'), ...document.querySelectorAll('.stage-set, .lab-stage')].filter(Boolean);
+  let lastBeat = -1, raf = 0;
   function frame(t) {
     analyse(t);
     draw();
-    root.style.setProperty('--beat', (Math.min(1, bass * 0.6 + beat * 0.5)).toFixed(3));
+    const b = Math.min(1, bass * 0.6 + beat * 0.5);
+    window.StageBeat.beat = beat; window.StageBeat.bass = bass; window.StageBeat.live = isLive;
+    if (Math.abs(b - lastBeat) > 0.02) {
+      lastBeat = b;
+      for (const el of beatTargets) el.style.setProperty('--beat', b.toFixed(2));
+    }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);

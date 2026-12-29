@@ -19,11 +19,73 @@
   audio.loop = true;
   audio.preload = 'metadata';
   audio.muted = pref.muted;
-  window.BGMusic = { audio }; // để spectrum.js lấy dữ liệu phổ nhạc
+
+  // ---------- Web Audio: phân tích phổ (spectrum.js) + âm lượng trên iPhone ----------
+  // iOS bỏ qua audio.volume, nên trên Safari/Firefox nhạc được dẫn qua GainNode để chỉnh âm lượng.
+  // Chrome/Edge: chỉ "nghe trộm" qua captureStream để vẽ phổ, nhạc vẫn phát trực tiếp như cũ.
+  // Chỉ nối thẻ audio vào Web Audio khi AudioContext đã chạy, để không bao giờ làm mất tiếng.
+  const volumeLocked = (() => { const a = new Audio(); try { a.volume = 0.5; } catch {} return a.volume !== 0.5; })();
+  const canCapture = !/firefox/i.test(navigator.userAgent) && typeof audio.captureStream === 'function';
+  let actx = null, analyser = null, gain = null, routed = false, sink = false, streamSrc = null, trackId = null;
+
+  function ensureCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) {
+      try {
+        actx = new AC();
+        analyser = actx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.72;
+        actx.addEventListener('statechange', connectAudio);
+      } catch (err) { actx = null; return; }
+    }
+    if (actx.state !== 'running') actx.resume().then(connectAudio, () => {});
+  }
+
+  function connectAudio() {
+    if (!actx || actx.state !== 'running') return;
+    try {
+      if (canCapture) {
+        if (audio.paused) return;                         // track chỉ có khi đang phát
+        const track = audio.captureStream().getAudioTracks()[0];
+        if (!track || track.id === trackId) return;
+        if (streamSrc) streamSrc.disconnect();
+        streamSrc = actx.createMediaStreamSource(new MediaStream([track]));
+        streamSrc.connect(analyser);
+        if (!sink) {                                      // nối ra loa qua gain = 0 để analyser luôn chạy
+          const silent = actx.createGain();
+          silent.gain.value = 0;
+          analyser.connect(silent).connect(actx.destination);
+          sink = true;
+        }
+        trackId = track.id;
+      } else if (!routed) {
+        const src = actx.createMediaElementSource(audio);
+        gain = actx.createGain();
+        src.connect(gain).connect(analyser).connect(actx.destination);
+        routed = true;
+        applyVolume();
+        renderVolume();
+      }
+    } catch (err) {
+      console.warn('[music] Không nối được Web Audio, bỏ qua phổ nhạc', err);
+    }
+  }
 
   // âm lượng thật = vol người chọn × hệ số fade (để fade không làm lệch thanh âm lượng)
   let fade = 0, fadeId = 0;
-  const applyVolume = () => { audio.volume = clamp(pref.vol * fade, 0, 1); };
+  function applyVolume() {
+    const v = clamp(pref.vol * fade, 0, 1);
+    if (routed) { audio.volume = 1; gain.gain.value = v; }
+    else audio.volume = v;
+  }
+
+  window.BGMusic = {
+    audio,
+    get analyser() { return actx && actx.state === 'running' && (routed || trackId) ? analyser : null; },
+    audible: () => !audio.paused && !audio.muted && pref.vol * fade > 0.01,
+  };
   // Dùng setTimeout thay vì requestAnimationFrame: rAF bị dừng khi tab ẩn / màn hình khoá,
   // khiến lệnh tạm dừng từ màn hình khoá không bao giờ hoàn tất.
   function fadeTo(target, ms, done) {
@@ -73,6 +135,8 @@
     </div>
     <div class="music-pill">
       <button type="button" class="mp-pill-play" aria-label="Phát nhạc">${ICON.play}</button>
+      <button type="button" class="mp-icon mp-mute mp-pill-mute" aria-label="Tắt tiếng">${ICON.volHi}</button>
+      <input type="range" class="mp-range mp-vol mp-pill-vol" min="0" max="100" step="1" aria-label="Âm lượng" />
       <button type="button" class="mp-pill-open" aria-expanded="false" aria-controls="music-panel" title="${esc(M.title)} · ${esc(M.artist)}">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-label"></span>
       </button>
@@ -82,7 +146,8 @@
   const q = (s) => root.querySelector(s);
   const panel = q('.music-panel'), openBtn = q('.mp-pill-open');
   const playBtns = [q('.mp-play'), q('.mp-pill-play')];
-  const seek = q('.mp-seek'), vol = q('.mp-vol'), muteBtn = q('.mp-mute');
+  const seek = q('.mp-seek');
+  const vols = [...root.querySelectorAll('.mp-vol')], muteBtns = [...root.querySelectorAll('.mp-mute')];
   const curEl = q('[data-cur]'), durEl = q('[data-dur]'), volVal = q('.mp-vol-val'), label = q('.music-label');
 
   const fmt = (s) => {
@@ -105,12 +170,21 @@
 
   function renderVolume() {
     const silent = audio.muted || pref.vol === 0;
-    vol.value = Math.round(pref.vol * 100);
-    setFill(vol, audio.muted ? 0 : pref.vol);
-    volVal.textContent = audio.muted ? 'Tắt' : `${vol.value}%`;
-    muteBtn.innerHTML = silent ? ICON.mute : pref.vol < 0.5 ? ICON.volLo : ICON.volHi;
-    muteBtn.setAttribute('aria-label', audio.muted ? 'Bật tiếng' : 'Tắt tiếng');
+    const pct = Math.round(pref.vol * 100);
+    for (const v of vols) {
+      if (document.activeElement !== v) v.value = pct;
+      setFill(v, audio.muted ? 0 : pref.vol);
+      v.setAttribute('aria-valuetext', audio.muted ? 'Tắt tiếng' : `${pct}%`);
+    }
+    volVal.textContent = audio.muted ? 'Tắt' : `${pct}%`;
+    for (const b of muteBtns) {
+      b.innerHTML = silent ? ICON.mute : pref.vol < 0.5 ? ICON.volLo : ICON.volHi;
+      b.setAttribute('aria-label', audio.muted ? 'Bật tiếng' : 'Tắt tiếng');
+      b.setAttribute('aria-pressed', String(audio.muted));
+    }
     root.classList.toggle('muted', silent);
+    // iPhone/iPad: chưa nối được GainNode thì thanh âm lượng không có tác dụng -> ẩn, chỉ giữ nút tắt tiếng
+    root.classList.toggle('vol-locked', volumeLocked && !routed);
   }
 
   let dragging = false;
@@ -164,8 +238,10 @@
   playBtns.forEach((b) => b.addEventListener('click', toggle));
   openBtn.addEventListener('click', () => setOpen(panel.hidden));
   q('.mp-close').addEventListener('click', () => { setOpen(false); openBtn.focus(); });
-  muteBtn.addEventListener('click', toggleMute);
-  vol.addEventListener('input', () => setVolume(vol.value / 100));
+  muteBtns.forEach((b) => b.addEventListener('click', toggleMute));
+  vols.forEach((v) => v.addEventListener('input', () => setVolume(v.value / 100)));
+  // mọi thao tác trên trình phát cũng là "thao tác người dùng" để khởi động Web Audio (Safari/iOS)
+  root.addEventListener('pointerdown', ensureCtx);
 
   seek.addEventListener('input', () => {
     dragging = true;
@@ -209,6 +285,7 @@
 
   // Trình duyệt chỉ cho phát nhạc sau thao tác đầu tiên của người dùng (vd. bấm "Mở Checkpoint").
   function firstGesture(e) {
+    ensureCtx();
     if (root.contains(e.target)) return; // trình phát tự xử lý
     document.removeEventListener('click', firstGesture, true);
     document.removeEventListener('keydown', firstGesture, true);
@@ -216,6 +293,9 @@
   }
   document.addEventListener('click', firstGesture, true);
   document.addEventListener('keydown', firstGesture, true);
+  // các chạm sau (vd. sau khi iOS tạm ngắt âm thanh) cũng thử chạy lại AudioContext
+  document.addEventListener('touchend', ensureCtx, { capture: true, passive: true });
+  audio.addEventListener('playing', connectAudio);
 
   // Tạm dừng khi chuyển tab / khoá màn hình, phát lại khi quay về
   let resumeOnShow = false;
@@ -225,6 +305,7 @@
       if (resumeOnShow) audio.pause();
     } else if (resumeOnShow) {
       resumeOnShow = false;
+      if (actx && actx.state !== 'running') actx.resume().catch(() => {});
       play();
     }
   });
