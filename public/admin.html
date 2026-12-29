@@ -7,8 +7,8 @@
   <title>Danh sách khách · Grad Tour</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>" />
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,800;1,900&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="shared.css" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="shared.css?v=dev" />
+  <link rel="stylesheet" href="style.css?v=dev" />
   <style>
     body { padding: 24px 16px; }
     .wrap { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
@@ -48,9 +48,9 @@
     </div>
   </div>
 
-  <script src="config.js"></script>
-  <script src="rsvp-client.js"></script>
-  <script src="character.js"></script>
+  <script src="config.js?v=dev"></script>
+  <script src="rsvp-client.js?v=dev"></script>
+  <script src="character.js?v=dev"></script>
   <script>
     const $ = (s) => document.querySelector(s);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

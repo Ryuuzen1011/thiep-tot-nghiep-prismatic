@@ -304,6 +304,10 @@ h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-style: italic; font-weight: 900
 input, textarea { font: 500 1rem 'Be Vietnam Pro'; color: var(--text); background: var(--field); border: 1px solid rgba(201,182,255,.35);
   border-radius: 12px; padding: 11px 13px; outline: none; width: 100%; }
 input::placeholder, textarea::placeholder { color: rgba(207,196,247,.55); }
+/* giữ màu tối khi trình duyệt tự điền (autofill) */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text); caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px #1b0b52 inset; transition: background-color 9999s ease-out; }
 input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,138,216,.25), 0 0 18px rgba(255,138,216,.3); }
 .mini { width: 70px; height: 84px; flex: none; }
 .choices { display: grid; gap: 8px; }
