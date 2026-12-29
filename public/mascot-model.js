@@ -38,13 +38,17 @@ function start(gltf) {
 
   // căn model: đứng trên sàn, cao ~2.3 đơn vị
   const model = gltf.scene;
-  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+  const themed = cfg.theme !== false && restyle(model); // chỉnh model cho hợp theme (toon, viền, màu hologram, phụ kiện tốt nghiệp)
+  const fitTarget = (themed && themed.body) || model;
+  const box = new THREE.Box3().setFromObject(fitTarget), size = box.getSize(new THREE.Vector3());
   model.scale.setScalar((2.3 / Math.max(size.y, size.x * 0.9, 1e-4)) * (Number(cfg.scale) || 1));
   box.setFromObject(model); const ctr = box.getCenter(new THREE.Vector3());
   model.position.set(-ctr.x, -box.min.y + (Number(cfg.offsetY) || 0), -ctr.z);
   model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // mesh có xương: tránh bị cắt mất khi animation
   const turn = new THREE.Group(); turn.add(model); turn.rotation.y = THREE.MathUtils.degToRad(Number(cfg.rotateY) || 0);
   const stage = new THREE.Group(); stage.add(turn); scene.add(stage);
+  scene.updateMatrixWorld(true);
+  if (themed) themed.dress();
 
   let mixer = null;
   if (gltf.animations.length) {
@@ -154,10 +158,113 @@ function start(gltf) {
       }
     }
     if (!mixer) turn.position.y = Math.sin(t * 2.2) * 0.03;
+    const ud = model.userData;
+    if (ud.tassel) { ud.tassel.rotation.z = Math.sin(t * 2.6) * 0.25 + lookX * 0.2; ud.tassel.rotation.x = Math.cos(t * 2.1) * 0.15; }
+    if (ud.crystal) ud.crystal.rotation.y = t * 1.2;
     if (mixer) mixer.update(dt);
     shadow.scale.setScalar(1 - stage.position.y * 0.45);
     renderer.render(scene, camera);
   }
   resize();
   wake();
+}
+
+// ======================================================================
+// Chỉnh model cho hợp theme Prismatic:
+//  - chất liệu "unlit" phẳng -> toon shading 3 bậc + viền sáng hologram (hồng/cyan theo hướng nhìn)
+//  - viền đậm kiểu anime (đẩy mặt sau ra theo pháp tuyến, chạy được với mesh có xương)
+//  - ẩn mũ hộp và vũ khí, thay bằng mũ tốt nghiệp + khăn vàng + nơ cyan + bằng tốt nghiệp gắn vào xương
+// Tên chất liệu / xương lấy từ file pengu.glb; model khác không có các tên này thì chỉ đổi chất liệu.
+// ======================================================================
+function restyle(model) {
+  const GRAD = new THREE.DataTexture(new Uint8Array([120, 195, 255]), 3, 1, THREE.RedFormat);
+  GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true;
+  const HIDE = /^(hood|arms|weapon|sword|knife|cake|plate)/i;
+  const TINT = { body: 0xf4ecff, eyes: 0xffffff };
+  let body = null;
+
+  // viền sáng hologram: hồng ở một bên, cyan ở bên kia, mạnh dần ra mép
+  const addRim = (mat) => {
+    mat.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 nv = normalize(vNormal); float fr = pow(1.0 - clamp(abs(nv.z), 0.0, 1.0), 2.2);
+          vec3 rim = mix(vec3(1.0, 0.45, 0.85), vec3(0.45, 0.92, 1.0), smoothstep(-0.6, 0.6, nv.x));
+          totalEmissiveRadiance += rim * fr * 0.85; }`);
+    };
+  };
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1c1240, side: THREE.BackSide });
+  outlineMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(objectNormal) * 0.006;');
+  };
+
+  const meshes = [];
+  model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const m of meshes) {
+    const name = (m.material && m.material.name) || '';
+    if (HIDE.test(name)) { m.visible = false; continue; }
+    const old = m.material;
+    const toon = new THREE.MeshToonMaterial({ map: old.map || null, gradientMap: GRAD, color: /eye/i.test(name) ? TINT.eyes : TINT.body,
+      transparent: old.transparent, alphaTest: old.alphaTest, side: old.side });
+    if (!/eye/i.test(name)) addRim(toon);
+    m.material = toon; old.dispose && old.dispose();
+    if (/body/i.test(name)) body = m;
+    // viền: cùng hình học + cùng bộ xương, vẽ mặt sau
+    const o = m.isSkinnedMesh ? new THREE.SkinnedMesh(m.geometry, outlineMat) : new THREE.Mesh(m.geometry, outlineMat);
+    if (m.isSkinnedMesh) o.bind(m.skeleton, m.bindMatrix);
+    o.frustumCulled = false; o.position.copy(m.position); o.quaternion.copy(m.quaternion); o.scale.copy(m.scale);
+    m.parent.add(o);
+  }
+
+  // phụ kiện, dựng theo toạ độ thế giới rồi gắn vào xương để chạy theo animation
+  function dress() {
+    const bone = (n) => model.getObjectByName(n);
+    const head = bone('Head'), hand = bone('R_Hand') || bone('L_Hand'), chest = bone('Chest');
+    if (!head || !body) return;
+    const bb = new THREE.Box3().setFromObject(body), sz = bb.getSize(new THREE.Vector3());
+    const u = sz.y; // đơn vị theo chiều cao nhân vật
+    const toon = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...extra });
+    const withOutline = (mesh, k = 0.06) => { const o = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x1c1240, side: THREE.BackSide })); o.scale.setScalar(1 + k); mesh.add(o); return mesh; };
+    const GOLD = toon(0xffcf5a), NAVY = toon(0x1b1638), BOARD = toon(0x241d4a);
+
+    // mũ tốt nghiệp trên đỉnh đầu
+    const cap = new THREE.Group();
+    cap.add(withOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.17 * u, 0.185 * u, 0.09 * u, 32), NAVY), 0.05));
+    const board = withOutline(new THREE.Mesh(new THREE.BoxGeometry(0.46 * u, 0.026 * u, 0.46 * u), BOARD), 0.04); board.position.y = 0.055 * u; board.rotation.y = Math.PI / 4; cap.add(board);
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022 * u, 12, 10), GOLD); btn.position.y = 0.075 * u; cap.add(btn);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * u, 0.006 * u, 0.3 * u, 6), GOLD); cord.position.set(0.11 * u, 0.072 * u, 0.11 * u); cord.rotation.set(Math.PI / 2, 0, -Math.PI / 4); cap.add(cord);
+    const hang = new THREE.Group(); hang.position.set(0.215 * u, 0.072 * u, 0.215 * u); cap.add(hang);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * u, 0.006 * u, 0.16 * u, 6), GOLD); str.position.y = -0.08 * u; hang.add(str);
+    const tas = new THREE.Mesh(new THREE.ConeGeometry(0.028 * u, 0.075 * u, 12), GOLD); tas.position.y = -0.18 * u; hang.add(tas);
+    // viên pha lê lăng kính trên chóp mũ cho hợp theme
+    const crystal = withOutline(new THREE.Mesh(new THREE.OctahedronGeometry(0.045 * u), toon(0xbff6ff, { emissive: 0x5a3cff, emissiveIntensity: 0.35 })), 0.08);
+    crystal.position.y = 0.14 * u; crystal.scale.set(0.8, 1.35, 0.8); cap.add(crystal);
+    cap.position.set(bb.getCenter(new THREE.Vector3()).x, bb.max.y - 0.03 * u, bb.getCenter(new THREE.Vector3()).z - 0.02 * u);
+    cap.rotation.set(-0.12, 0, 0.08);
+    model.parent.add(cap); cap.updateMatrixWorld(true); head.attach(cap);
+
+    // khăn vàng + nơ cyan trước ngực
+    if (chest) {
+      const deco = new THREE.Group();
+      for (const s of [-1, 1]) { const st = withOutline(new THREE.Mesh(new THREE.BoxGeometry(0.055 * u, 0.24 * u, 0.02 * u), GOLD)); st.position.set(0.11 * u * s, -0.02 * u, 0); st.rotation.z = 0.3 * s; deco.add(st); }
+      const bow = new THREE.Group(); bow.position.y = 0.11 * u;
+      for (const s of [-1, 1]) { const w = withOutline(new THREE.Mesh(new THREE.ConeGeometry(0.045 * u, 0.08 * u, 4), toon(0x6fe3ff))); w.position.x = 0.04 * u * s; w.rotation.z = -Math.PI / 2 * s; bow.add(w); }
+      bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.022 * u, 12, 10), toon(0x6fe3ff)));
+      deco.add(bow);
+      deco.position.set(bb.getCenter(new THREE.Vector3()).x, bb.min.y + sz.y * 0.3, bb.max.z - 0.03 * u);
+      deco.rotation.x = -0.15;
+      model.parent.add(deco); deco.updateMatrixWorld(true); chest.attach(deco);
+    }
+
+    // bằng tốt nghiệp ở tay (thay cho vũ khí)
+    if (hand) {
+      const dip = new THREE.Group();
+      dip.add(withOutline(new THREE.Mesh(new THREE.CylinderGeometry(0.035 * u, 0.035 * u, 0.3 * u, 16), toon(0xfff4dc)), 0.08));
+      dip.add(new THREE.Mesh(new THREE.CylinderGeometry(0.038 * u, 0.038 * u, 0.045 * u, 16), toon(0xe8445a)));
+      hand.getWorldPosition(dip.position); dip.position.z += 0.06 * u;
+      dip.rotation.set(0.2, 0, 1.0);
+      model.parent.add(dip); dip.updateMatrixWorld(true); hand.attach(dip);
+    }
+    model.userData.tassel = hang; model.userData.crystal = crystal;
+  }
+  return { body, dress };
 }
