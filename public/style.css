@@ -38,7 +38,11 @@ a { color: var(--cyan); font-weight: 700; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 
-/* chữ hologram */
+/* tên người tốt nghiệp: chữ hologram chạy màu + viền sáng nhẹ, giữ chuyển động cả trên điện thoại (chữ nhỏ, nhẹ máy) */
+.holo-name { background: linear-gradient(115deg, #ff8ad8, #ffd2f1 18%, #c9b6ff 34%, #7fe9ff 52%, #b8ffdf 66%, #ffd36b 82%, #ff8ad8);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: holo-slide 4s linear infinite; filter: drop-shadow(0 0 6px rgba(255,138,216,.55)); }
+.lite .holo-name { animation: holo-slide 4s linear infinite; filter: none; text-shadow: none; }/* chữ hologram */
 .holo-text { background: var(--holo); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: holo-slide 6s linear infinite; font-weight: 800; }
 @keyframes holo-slide { to { background-position: 200% 0; } }
@@ -577,6 +581,7 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .lite .countdown div::before, .lite .ticket-stub::before { animation: none; }
 .lite .holo-text, .lite .big-value, .lite .tag, .lite .logo-sub, .lite .led-wall, .lite .cb-plate { animation: none; }
 .lite .tap-hint { animation: hint-bob 1.4s ease-in-out infinite; }
+.lite .holo-name { animation: holo-slide 4s linear infinite; filter: none; }
 .lite .big-value { filter: none; text-shadow: 3px 0 0 rgba(255,63,180,.85), -3px 0 0 rgba(127,233,255,.85); }
 /* vòng đèn sau con số: xoay một lớp có mask rất nặng trên điện thoại -> để đứng yên, chỉ nhấp nháy nhẹ */
 .lite .slide::before { animation: glint 2.4s ease-in-out infinite alternate; will-change: opacity; }
