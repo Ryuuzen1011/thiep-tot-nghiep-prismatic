@@ -50,9 +50,27 @@
   });
   $('#btn-nav-back').onclick = () => history.back();
 
+  // ---------- hiển thị nhân vật ----------
+  // Mặc định vẽ 2D (character.js). mascot3d.js thay window.CharView bằng bản 3D khi máy hỗ trợ WebGL,
+  // rồi phát sự kiện 'charview-ready' để vẽ lại các màn đang mở.
+  window.CharView = window.CharView || {
+    show: (el, ch) => { el.innerHTML = C.render(ch); },
+    thumb: (ch) => C.render(ch, { static: true }),
+    image: null,
+  };
+  const V = () => window.CharView;
+  const INTRO_LOOK = { color: 'lilac', face: 'dot', hat: 'grad', outfit: 'gown', aura: 'none', item: 'diploma' };
+  window.addEventListener('charview-ready', () => {
+    V().show($('#intro-char'), INTRO_LOOK, { intro: true });
+    const cur = document.querySelector('.screen.active')?.id;
+    if (cur === 's-lab') renderLab();
+    if (cur === 's-rsvp') $('#rsvp-mini').innerHTML = V().thumb(state.char);
+    if (cur === 's-done' && state.rsvp) V().show($('#card-char'), state.char);
+  });
+
   // ---------- intro ----------
   $('#intro-name').textContent = CFG.graduate;
-  $('#intro-char').innerHTML = C.render({ ...state.char, hat: 'grad', outfit: 'gown', aura: 'sparkle', item: 'diploma' });
+  V().show($('#intro-char'), INTRO_LOOK, { intro: true });
   if (state.rsvp) $('#btn-review').classList.remove('hidden');
   $('#btn-start').onclick = () => { go('s-story'); startStory(); };
   $('#btn-review').onclick = () => go('s-done');
@@ -81,7 +99,7 @@
       const fresh = !state.unlocked.has(s.unlock);
       state.unlocked.add(s.unlock);
       save(LS.unlocked, [...state.unlocked]);
-      const preview = C.render({ ...C.DEFAULT, color: state.char.color, [g]: id }, { static: true });
+      const preview = V().thumb({ ...C.DEFAULT, color: state.char.color, [g]: id });
       unlockHtml = `<div class="unlock"><div class="mini">${preview}</div><div>
         <small>${fresh ? 'TRAIT MỚI ĐƯỢC MỞ KHOÁ' : 'ĐÃ MỞ KHOÁ'}</small><b>⭐ ${traitLabel(s.unlock)}</b></div></div>`;
     }
@@ -158,7 +176,7 @@
   $('#tabs').onclick = (e) => { const g = e.target.dataset.g; if (g) { state.tab = g; renderLab(); } };
 
   function renderLab() {
-    $('#lab-preview').innerHTML = C.render(state.char);
+    V().show($('#lab-preview'), state.char);
     document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.g === state.tab));
     const g = state.tab;
     $('#options').innerHTML = C.TRAITS[g].map((t) => {
@@ -167,7 +185,7 @@
       const sel = state.char[g] === t.id;
       const visual = g === 'color'
         ? `<span class="dot" style="background:${C.COLORS[t.id]}"></span>`
-        : C.render({ ...state.char, [g]: t.id }, { static: true });
+        : V().thumb({ ...state.char, [g]: t.id });
       return `<button type="button" class="opt ${g === 'color' ? 'swatch' : ''} ${sel ? 'sel' : ''} ${locked ? 'locked' : ''}"
         data-id="${t.id}" ${locked ? 'aria-disabled="true"' : ''} title="${locked ? 'Xem stat để mở khoá' : t.label}">
         ${t.rare ? `<span class="badge">${locked ? '🔒' : '⭐'}</span>` : ''}${visual}<span>${g === 'color' ? '' : t.label}</span></button>`;
@@ -210,7 +228,7 @@
   $('#btn-back-lab').onclick = () => go('s-lab');
 
   function fillRsvp() {
-    $('#rsvp-mini').innerHTML = C.render(state.char);
+    $('#rsvp-mini').innerHTML = V().thumb(state.char);
     const r = state.rsvp;
     if (r) {
       $('#f-name').value = r.name || '';
@@ -263,7 +281,7 @@
   function renderDone() {
     const r = state.rsvp;
     if (!r) return go('s-rsvp');
-    $('#card-char').innerHTML = C.render(state.char);
+    V().show($('#card-char'), state.char);
     $('#card-name').textContent = r.name;
     $('#card-status').textContent = STATUS[r.attending](r.guests);
     $('#card-ev').textContent = `Lễ tốt nghiệp của ${CFG.graduate} · ${CFG.timeText} · ${CFG.venue}`;
@@ -306,9 +324,9 @@
     x.fillStyle = T.dots;
     for (let i = 20; i < W; i += 44) for (let j = 20; j < H; j += 44) { x.beginPath(); x.arc(i, j, 3, 0, 7); x.fill(); }
 
-    const svg = C.render(state.char, { static: true }).replace('<svg ', '<svg width="600" height="720" ');
     const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    if (V().image) img.src = await V().image(state.char, 600, 720); // ảnh nhân vật 3D
+    else img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(C.render(state.char, { static: true }).replace('<svg ', '<svg width="600" height="720" '));
     await img.decode();
     x.drawImage(img, (W - 600) / 2, 150, 600, 720);
 

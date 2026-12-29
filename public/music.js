@@ -26,7 +26,7 @@
   // Chỉ nối thẻ audio vào Web Audio khi AudioContext đã chạy, để không bao giờ làm mất tiếng.
   const volumeLocked = (() => { const a = new Audio(); try { a.volume = 0.5; } catch {} return a.volume !== 0.5; })();
   const canCapture = !/firefox/i.test(navigator.userAgent) && typeof audio.captureStream === 'function';
-  let actx = null, analyser = null, gain = null, routed = false, sink = false, streamSrc = null, trackId = null;
+  let actx = null, analyser = null, beatAn = null, gain = null, routed = false, sink = false, streamSrc = null, trackId = null;
 
   function ensureCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -37,6 +37,10 @@
         analyser = actx.createAnalyser();
         analyser.fftSize = 1024;
         analyser.smoothingTimeConstant = 0.72;
+        // analyser thứ hai để bắt nhịp: không làm mượt, phản ứng ngay theo từng tiếng trống
+        beatAn = actx.createAnalyser();
+        beatAn.fftSize = 1024;
+        beatAn.smoothingTimeConstant = 0;
         actx.addEventListener('statechange', connectAudio);
       } catch (err) { actx = null; return; }
     }
@@ -52,11 +56,11 @@
         if (!track || track.id === trackId) return;
         if (streamSrc) streamSrc.disconnect();
         streamSrc = actx.createMediaStreamSource(new MediaStream([track]));
-        streamSrc.connect(analyser);
+        streamSrc.connect(analyser); streamSrc.connect(beatAn);
         if (!sink) {                                      // nối ra loa qua gain = 0 để analyser luôn chạy
           const silent = actx.createGain();
           silent.gain.value = 0;
-          analyser.connect(silent).connect(actx.destination);
+          analyser.connect(silent); beatAn.connect(silent); silent.connect(actx.destination);
           sink = true;
         }
         trackId = track.id;
@@ -64,6 +68,8 @@
         const src = actx.createMediaElementSource(audio);
         gain = actx.createGain();
         src.connect(gain).connect(analyser).connect(actx.destination);
+        const silent = actx.createGain(); silent.gain.value = 0;
+        gain.connect(beatAn); beatAn.connect(silent); silent.connect(actx.destination);
         routed = true;
         applyVolume();
         renderVolume();
@@ -84,6 +90,9 @@
   window.BGMusic = {
     audio,
     get analyser() { return actx && actx.state === 'running' && (routed || trackId) ? analyser : null; },
+    get beatAnalyser() { return actx && actx.state === 'running' && (routed || trackId) ? beatAn : null; },
+    // độ trễ từ lúc phân tích tới lúc tiếng ra loa (giây), để hiệu ứng khớp với tai nghe thấy
+    get latency() { return actx ? (actx.outputLatency || 0) + (actx.baseLatency || 0) : 0; },
     audible: () => !audio.paused && !audio.muted && pref.vol * fade > 0.01,
   };
   // Dùng setTimeout thay vì requestAnimationFrame: rAF bị dừng khi tab ẩn / màn hình khoá,

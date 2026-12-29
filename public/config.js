@@ -18,12 +18,15 @@ window.INVITE = {
   //  - Để trống: dùng API /api/rsvp đi kèm repo (chạy local bằng `npm run dev`, hoặc deploy Vercel).
   //  - GitHub Pages không chạy được API, nên dán URL Web App của Google Apps Script vào đây
   //    (xem google-apps-script/README.md). Dữ liệu sẽ lưu vào Google Sheet của bạn.
-  // Mascot 3D ở màn mở đầu (mascot-model.js). Để trống `model` thì dùng nhân vật 2D như cũ.
+  // Mascot 3D ở màn mở đầu (mascot3d.js).
+  //  - Có file model .glb/.gltf (bạn được phép sử dụng) -> đặt đường dẫn vào `model`, web tự dùng model đó.
+  //  - Để trống hoặc tải lỗi -> dùng Mochi 3D dựng bằng code (cũng là nhân vật khách tuỳ biến trong hậu trường).
+  //  - Máy không hỗ trợ WebGL -> tự quay về nhân vật 2D.
   mascot3d: {
-    model: 'assets/models/pengu.glb',
-    scale: 1.15,   // phóng to/thu nhỏ
-    offsetY: 0,    // nâng/hạ
-    rotateY: 0,    // xoay (độ)
+    model: '',        // vd. 'assets/models/mascot.glb' (chỉ thay mascot ở màn mở đầu)
+    scale: 1,        // phóng to/thu nhỏ model riêng
+    offsetY: 0,      // nâng/hạ model riêng
+    rotateY: 0,      // xoay model riêng (độ)
   },
 
   rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbzvnfR91H_TaEJ8mTP1V-63cTiVJlxczMfzzIfLILOHQ_36XES0AnAcCC7ZVU6qb3amFg/exec',
@@ -32,6 +35,7 @@ window.INVITE = {
   // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
   music: {
     src: 'assets/music/stars-converge.mp3',
+    beats: 'assets/music/stars-converge.beats.json', // bản đồ nhịp trống cho hiệu ứng (tools/beatmap.html)
     title: 'Stars Converge',
     artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
     volume: 0.45, // 0 → 1

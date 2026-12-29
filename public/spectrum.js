@@ -70,13 +70,90 @@
     bassAvg += (bass - bassAvg) * 0.03;
     const hit = live && bass > 0.45 && bass > bassAvg * 1.2 ? 1 : 0;
     beat = Math.max(hit, beat * 0.88);
-    // xung nhịp trống: bật 1 khi bass vọt lên (cách nhau ≥ 220ms), tắt dần theo thời gian thực
-    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
-    kick *= Math.exp(-dt * 5);
-    // bắt nhịp: bass vọt lên so với khung trước và cao hơn mức trung bình
-    const rise = bass - prevBass; prevBass = bass;
-    if (live && rise > 0.035 && bass > bassAvg * 1.02 && t - lastKick > 240) { kick = 1; lastKick = t; kicks++; }
     bassN += ((live ? norm(bass, bassAvg, 4) : 0) - bassN) * 0.4;
+  }
+
+  // ---------- bắt nhịp trống (chạy mỗi khung hình, kể cả khi chế độ nhẹ chỉ vẽ 30 hình/giây) ----------
+  // Dùng analyser riêng không làm mượt (music.js: beatAnalyser), đo năng lượng dải 40–150 Hz (tiếng trống kick).
+  // Nhịp = năng lượng tăng vọt so với khung trước (spectral flux) vượt ngưỡng tự điều chỉnh theo ~0,8s gần nhất.
+  // Hiệu ứng được lùi lại đúng bằng độ trễ âm thanh ra loa, để mắt thấy cùng lúc tai nghe.
+  let bf = null, prevSub = 0, subAvg = 0.3, sub = 0, subEnv = 0;
+  const fluxHist = new Float32Array(48); let fh = 0;
+  const pending = [];
+  // ---------- bản đồ nhịp dựng sẵn (assets/music/*.beats.json, tạo bằng tools/beatmap.html) ----------
+  // Có bản đồ: nhịp lấy theo vị trí phát của bài (audio.currentTime) nên khớp tuyệt đối, kể cả khi tua / lặp lại.
+  let map = null, bi = 0, lastPos = -1, ctLast = -1, ctAt = 0;
+  const beatsUrl = window.INVITE && INVITE.music && INVITE.music.beats;
+  if (beatsUrl) fetch(beatsUrl).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j || !j.beats) return;
+    const env = new Uint8Array(j.env.length / 2);
+    for (let i = 0; i < env.length; i++) env[i] = +j.env.substr(i * 2, 2);
+    map = { beats: j.beats, strength: j.strength, env, rate: j.envRate || 50 };
+  }).catch(() => {});
+  // vị trí đang nghe thấy (giây): currentTime nội suy giữa các lần cập nhật, trừ độ trễ ra loa
+  function heardPos(audio, lat) {
+    const now = performance.now(), ct = audio.currentTime;
+    if (ct !== ctLast) { ctLast = ct; ctAt = now; }
+    return ctLast + (audio.paused ? 0 : (now - ctAt) / 1000 * (audio.playbackRate || 1)) - lat;
+  }
+  function fromMap(t, m) {
+    const audio = m.audio, pos = heardPos(audio, Math.min(0.15, m.latency || 0));
+    if (pos < lastPos - 0.25 || pos > lastPos + 1) { // tua / lặp lại bài: tìm lại vị trí nhịp
+      let lo = 0, hi = map.beats.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (map.beats[mid] < pos) lo = mid + 1; else hi = mid; } bi = lo;
+    }
+    lastPos = pos;
+    while (bi < map.beats.length && map.beats[bi] <= pos) {
+      const st = map.strength[bi] ?? 1;
+      if (pos - map.beats[bi] < 0.12 && st > 0.08) { kick = Math.max(kick, 0.62 + 0.38 * st); lastKick = t; kicks++; }
+      bi++;
+    }
+    const e = map.env[Math.max(0, Math.floor(pos * map.rate))] / 99 || 0;
+    const target = Math.max(0, Math.min(1, (e - 0.25) / 0.65));
+    subEnv = target > subEnv ? target : Math.max(target, subEnv - 0.0001);
+  }
+
+  function detectBeat(t) {
+    const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+    kick *= Math.exp(-dt * 6);
+    subEnv = Math.max(0, subEnv - dt * 4.5);
+    const m = M(), an = m && m.beatAnalyser, live = !!(an && m.audible());
+    if (map && m && m.audio && m.audible()) { fromMap(t, m); return; }
+    if (live) {
+      if (!bf || bf.length !== an.frequencyBinCount) bf = new Uint8Array(an.frequencyBinCount);
+      an.getByteFrequencyData(bf);
+      const hz = an.context.sampleRate / an.fftSize;
+      const lo = Math.max(1, Math.round(40 / hz)), hi = Math.max(lo + 1, Math.round(150 / hz));
+      let s = 0; for (let k = lo; k <= hi; k++) s += bf[k];
+      sub = s / (hi - lo + 1) / 255;
+      subAvg += (sub - subAvg) * 0.01;
+      const flux = Math.max(0, sub - prevSub); prevSub = sub;
+      let mean = 0; for (const v of fluxHist) mean += v; mean /= fluxHist.length;
+      let sd = 0; for (const v of fluxHist) sd += (v - mean) * (v - mean); sd = Math.sqrt(sd / fluxHist.length);
+      fluxHist[fh++ % fluxHist.length] = flux;
+      const lat = Math.min(0.15, m.latency || 0) * 1000;
+      // ngưỡng cao + nghỉ ≥ 300ms: chỉ bắt tiếng trống chính, bỏ qua tiếng phụ xen giữa
+      if (flux > mean + 1.8 * sd + 0.015 && sub > subAvg && t - lastKick > 260) {
+        lastKick = t; kicks++;
+        pending.push(t + lat);
+      }
+      // độ "nén" màng loa: theo năng lượng sub-bass, so với mức trung bình của bài
+      const target = Math.max(0, Math.min(1, (sub - subAvg * 0.85) * 3.2));
+      if (target > subEnv) pending.length ? (subEnv = Math.max(subEnv, target * 0.6)) : (subEnv = target);
+    } else { prevSub = 0; }
+    while (pending.length && pending[0] <= t) { pending.shift(); kick = 1; subEnv = Math.max(subEnv, 0.9); }
+  }
+
+  // màng loa: đặt trực tiếp transform mỗi khung hình (chỉ vài phần tử nhỏ, không tính lại style cả trang)
+  const speakers = [...document.querySelectorAll('.speaker')].map((el) => ({ el, cones: [...el.querySelectorAll('i')] }));
+  let spkLast = -1;
+  function driveSpeakers() {
+    if (!speakers.length || !speakers[0].el.offsetParent) return;
+    const v = Math.min(1, subEnv * 0.45 + kick * 0.8);
+    if (Math.abs(v - spkLast) < 0.01) return; spkLast = v;
+    for (const s of speakers) {
+      s.el.style.setProperty('--spk', v.toFixed(3));
+      s.cones.forEach((c, i) => { c.style.transform = `scale(${(1 + v * (i ? 0.16 : 0.24)).toFixed(3)})`; });
+    }
   }
 
   // ---------- vẽ ----------
@@ -126,6 +203,9 @@
   let lastDraw = 0, lastBeatSet = 0;
   function frame(t) {
     raf = requestAnimationFrame(frame);
+    detectBeat(t);
+    driveSpeakers();
+    window.StageBeat.kick = kick;
     const lite = window.Perf && Perf.lite;
     if (lite && t - lastDraw < 31) return; // chế độ nhẹ: 30 khung hình/giây
     lastDraw = t;

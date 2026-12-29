@@ -1,0 +1,76 @@
+<!doctype html><meta charset="utf-8"><title>Tạo bản đồ nhịp</title><p>Mở trang này qua <code>npm run dev</code> (vd. /tools/beatmap.html?src=../assets/music/bai-moi.mp3), đợi xong rồi lưu nội dung bên dưới thành file <code>.beats.json</code> cạnh file nhạc.</p><pre id="out" style="white-space:pre-wrap;word-break:break-all">running</pre>
+<script>
+// Phân tích một lần file nhạc: tempo, nhịp trống (beat tracking kiểu dynamic programming), mức bass mỗi 20ms.
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const buf = await (await fetch(new URLSearchParams(location.search).get('src') || '../assets/music/stars-converge.mp3')).arrayBuffer();
+    const ctx = new OfflineAudioContext(1, 44100, 44100);
+    const audio = await ctx.decodeAudioData(buf);
+    const sr = audio.sampleRate, n = audio.length;
+    const mono = new Float32Array(n);
+    for (let c = 0; c < audio.numberOfChannels; c++) { const d = audio.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / audio.numberOfChannels; }
+    // lọc thông thấp 2 bậc ~150 Hz (dải trống kick)
+    const a = Math.exp(-2 * Math.PI * 150 / sr);
+    let y1 = 0, y2 = 0;
+    const HOP = Math.round(sr * 0.01); // 10 ms
+    const frames = Math.floor(n / HOP);
+    const energy = new Float32Array(frames);
+    for (let f = 0, i = 0; f < frames; f++) {
+      let e = 0;
+      for (let k = 0; k < HOP; k++, i++) { y1 = (1 - a) * mono[i] + a * y1; y2 = (1 - a) * y1 + a * y2; e += y2 * y2; }
+      energy[f] = Math.sqrt(e / HOP);
+    }
+    // dải toàn tần (để lấy độ mạnh chung) và onset = tăng của log năng lượng bass
+    let maxE = 0; for (const v of energy) maxE = Math.max(maxE, v);
+    const logE = energy.map((v) => Math.log(1e-4 + v / maxE));
+    const onset = new Float32Array(frames);
+    for (let f = 1; f < frames; f++) onset[f] = Math.max(0, logE[f] - logE[f - 1]);
+    // làm mượt nhẹ + chuẩn hoá
+    const sm = new Float32Array(frames);
+    for (let f = 1; f < frames - 1; f++) sm[f] = (onset[f - 1] + 2 * onset[f] + onset[f + 1]) / 4;
+    let mean = 0; for (const v of sm) mean += v; mean /= frames;
+    let sd = 0; for (const v of sm) sd += (v - mean) ** 2; sd = Math.sqrt(sd / frames);
+    const on = sm.map((v) => (v - mean) / (sd || 1));
+    // tempo: tự tương quan trong khoảng 70–180 BPM, ưu tiên quanh 120 BPM
+    let best = 0, bestLag = 50;
+    for (let lag = Math.round(6000 / 180); lag <= Math.round(6000 / 70); lag++) {
+      let s = 0; for (let f = lag; f < frames; f++) s += on[f] * on[f - lag];
+      const bpm = 6000 / lag, w = Math.exp(-0.5 * (Math.log2(bpm / 120) / 0.9) ** 2);
+      if (s * w > best) { best = s * w; bestLag = lag; }
+    }
+    // dò chính xác chu kỳ (phần thập phân) quanh bestLag
+    let period = bestLag, bestS = -1e9;
+    for (let p = bestLag - 1; p <= bestLag + 1; p += 0.02) {
+      let s = 0; for (let f = Math.ceil(p); f < frames; f++) { const g = f - p, i0 = Math.floor(g), fr = g - i0; s += on[f] * (on[i0] * (1 - fr) + on[i0 + 1] * fr); }
+      if (s > bestS) { bestS = s; period = p; }
+    }
+    // beat tracking (Ellis 2007): điểm = onset + điểm nhịp trước - phạt lệch tempo
+    const alpha = 100, score = new Float32Array(frames), back = new Int32Array(frames).fill(-1);
+    for (let f = 0; f < frames; f++) {
+      let bestPrev = 0, arg = -1;
+      for (let tau = Math.max(0, Math.round(f - 2 * period)); tau <= f - Math.round(period / 2); tau++) {
+        const v = score[tau] - alpha * Math.log((f - tau) / period) ** 2;
+        if (v > bestPrev || arg < 0) { bestPrev = v; arg = tau; }
+      }
+      score[f] = on[f] + (arg >= 0 ? bestPrev : 0); back[f] = arg;
+    }
+    let f = frames - 1; for (let k = frames - Math.round(period); k < frames; k++) if (score[k] > score[f]) f = k;
+    const beats = []; while (f >= 0) { beats.push(f); f = back[f]; } beats.reverse();
+    // độ mạnh mỗi nhịp = onset lớn nhất quanh nhịp ±40ms, chuẩn hoá 0–1 (0 = đoạn không có trống)
+    const raw = beats.map((b) => { let m = 0; for (let k = Math.max(0, b - 4); k <= Math.min(frames - 1, b + 4); k++) m = Math.max(m, on[k]); return m; });
+    const sorted = [...raw].sort((x, y) => x - y), p90 = sorted[Math.floor(sorted.length * 0.9)] || 1;
+    const strength = raw.map((v) => Math.max(0, Math.min(1, v / p90)));
+    // mức bass mỗi 20ms (0–99), so với mức cao của cả bài
+    const env = []; const eSorted = [...energy].sort((x, y) => x - y), e98 = eSorted[Math.floor(eSorted.length * 0.98)] || 1;
+    for (let k = 0; k + 1 < frames; k += 2) env.push(Math.min(99, Math.round(Math.max(energy[k], energy[k + 1]) / e98 * 99)));
+    const result = {
+      note: 'Sinh tự động từ stars-converge.mp3: thời điểm nhịp trống (giây), độ mạnh 0–1, mức bass mỗi 20ms (0–99).',
+      bpm: +(6000 / period).toFixed(2), duration: +(n / sr).toFixed(3),
+      beats: beats.map((b) => +(b / 100).toFixed(3)), strength: strength.map((v) => +v.toFixed(2)),
+      envRate: 50, env: env.map((v) => String(v).padStart(2, '0')).join(''),
+    };
+    out.textContent = JSON.stringify(result);
+  } catch (err) { out.textContent = 'ERROR ' + err; }
+})();
+</script>

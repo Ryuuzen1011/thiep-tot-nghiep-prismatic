@@ -276,10 +276,17 @@ h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-style: italic; font-weight: 900
 .fog i:nth-child(3) { left: 40%; animation-duration: 8s; animation-delay: -2s; }
 @keyframes fog { to { transform: translateX(12%) scaleY(1.2); } }
 
-/* mascot 3D từ file model (mascot-model.js) thay chỗ SVG ở màn mở đầu */
+/* mascot 3D (mascot3d.js) thay chỗ SVG ở màn mở đầu */
 .intro-char.is-3d { width: min(260px, 62vw); aspect-ratio: 5 / 6; filter: none; cursor: pointer; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; outline: none; }
 .intro-char.is-3d canvas { display: block; width: 100%; height: 100%; }
+/* hậu trường + thẻ pass dùng cùng nhân vật 3D */
+.preview.is-3d, .card-char.is-3d { aspect-ratio: 5 / 6; filter: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
+.preview.is-3d canvas, .card-char.is-3d canvas { display: block; width: 100%; height: 100%; }
+.preview.is-3d::before { content: none !important; }
+/* ảnh 3D tĩnh trong ô lựa chọn, thẻ mở khoá, ô check-in */
+.char3d-thumb { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.opt .char3d-thumb { width: 64px; height: 77px; object-fit: contain; }
 .intro-char.is-3d::before { content: none !important; }
 .intro-char.is-3d:focus-visible { outline: 3px dashed var(--cyan); outline-offset: 6px; border-radius: 24px; }
 @media (max-height: 720px) { .intro-char.is-3d { width: min(210px, 50vw); } }
@@ -595,9 +602,7 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
    --mid  : giọng hát / nhạc cụ                          --high : âm cao (hi-hat, synth)
    Dùng `translate`/`scale` riêng để không đè lên animation transform sẵn có.
    ====================================================================== */
-/* đèn quét: loé sáng theo trống, bung rộng theo bass */
-.beams i { opacity: calc(.4 + var(--bass, 0) * .35 + var(--kick, 0) * .45); scale: calc(1 + var(--kick, 0) * .22) 1; }
-.lite .beams i { opacity: calc(.22 + var(--bass, 0) * .25 + var(--kick, 0) * .35); }
+/* đèn spotlight lớn ở nền: chiếu đều, không nháy theo nhạc (đỡ chói mắt) */
 .lasers i { opacity: calc(.35 + var(--high, 0) * .65); }
 .floor-glow { opacity: calc(.55 + var(--bass, 0) * .45 + var(--kick, 0) * .3); scale: 1 calc(1 + var(--kick, 0) * .25); transform-origin: 50% 100%; }
 .reflections { opacity: calc(.3 + var(--high, 0) * .5 + var(--kick, 0) * .3); }
@@ -615,9 +620,11 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .par::before { filter: brightness(calc(1 + var(--kick, 0) * 1.2)); }
 .led-wall { opacity: calc(.38 + var(--mid, 0) * .3 + var(--kick, 0) * .3); }
 .led-live::before { scale: calc(1 + var(--kick, 0) * .9); }
-.speaker i { transform: scale(calc(1 + var(--kick, 0) * .28 + var(--bass, 0) * .06)); box-shadow: 0 0 calc(var(--kick, 0) * 26px) rgba(255,138,216,.9); }
+/* loa: spectrum.js đặt transform của màng loa và biến --spk (0 → 1) trên từng loa ở mỗi khung hình, khớp từng tiếng trống */
+.speaker i { will-change: transform; box-shadow: 0 0 calc(var(--spk, 0) * 28px) rgba(255,138,216,.9); }
+.speaker { box-shadow: 0 8px 18px rgba(10,2,40,.6), 0 0 calc(var(--spk, 0) * 30px) rgba(255,63,180,.55); }
 .speaker::after { content: ''; position: absolute; inset: -6px; border-radius: 12px; pointer-events: none; border: 2px solid rgba(255,138,216,.9);
-  opacity: calc(var(--kick, 0) * .9); scale: calc(1 + var(--kick, 0) * .12); }
+  opacity: calc(var(--spk, 0) * 1.1 - .15); scale: calc(1 + var(--spk, 0) * .14); }
 .floor-front { filter: brightness(calc(.85 + var(--kick, 0) * 1.1)); }
 .stage-floor .floor-top { filter: brightness(calc(1 + var(--kick, 0) * .25)); }
 /* setlist: con số và vòng đèn nảy theo nhịp */
@@ -631,8 +638,8 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 /* loé sáng toàn màn hình rất nhẹ ở nhịp mạnh */
 .stage-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(120% 80% at 50% 100%, rgba(255,138,216,.5), rgba(127,233,255,.15) 45%, transparent 70%);
-  opacity: calc(var(--kick, 0) * .55); }
-.lite .stage-bg::after { mix-blend-mode: normal; opacity: calc(var(--kick, 0) * .3); }
+  opacity: calc(var(--kick, 0) * .28); }
+.lite .stage-bg::after { mix-blend-mode: normal; opacity: calc(var(--kick, 0) * .16); }
 @media (prefers-reduced-motion: reduce) {
   .crowd, .lightsticks, .slide .big-value, .mb-ball, .floor-glow { translate: none !important; scale: none !important; }
   .stage-bg::after { display: none; }
