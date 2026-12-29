@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
   <title>Danh sách khách · Grad Tour</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>" />
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,800;1,900&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/shared.css" />
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="style.css" />
   <style>
     body { padding: 24px 16px; }
     .wrap { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
@@ -47,7 +48,9 @@
     </div>
   </div>
 
-  <script src="/character.js"></script>
+  <script src="config.js"></script>
+  <script src="rsvp-client.js"></script>
+  <script src="character.js"></script>
   <script>
     const $ = (s) => document.querySelector(s);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,10 +59,8 @@
     let data = [];
 
     async function load() {
-      const res = await fetch('/api/rsvps', { headers: { 'x-admin-key': key } });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || 'Lỗi');
-      data = body.rows;
+      const body = await RsvpApi.list(key);
+      data = body.rows || [];
       sessionStorage.setItem('cp_admin', key);
       $('#login').classList.add('hidden');
       $('#list').classList.remove('hidden');

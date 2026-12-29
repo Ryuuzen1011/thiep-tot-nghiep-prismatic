@@ -18,8 +18,16 @@ Khi không có `DATABASE_URL`, dữ liệu lưu vào `data/rsvps.json`. Muốn c
 ## Trang quản lý
 `/admin`, nhập `ADMIN_KEY` để xem danh sách khách và tải CSV.
 
-## Deploy lên Vercel
-1. Import repo này vào Vercel như một project riêng (không cần chỉnh build settings).
+## Deploy lên GitHub Pages (đang dùng)
+Link: **https://ryuuzen1011.github.io/thiep-tot-nghiep-prismatic/**
+
+- Mỗi lần push lên `main`, workflow `.github/workflows/pages.yml` đăng thư mục `public/` lên Pages.
+- Pages không chạy được `api/`, nên đăng ký được lưu vào Google Sheet qua Google Apps Script:
+  làm theo [google-apps-script/README.md](google-apps-script/README.md) rồi dán URL vào `rsvpEndpoint` trong `public/config.js`.
+- Trang quản lý: `…/thiep-tot-nghiep-prismatic/admin.html` (mật khẩu là `ADMIN_KEY` đặt trong Apps Script), hoặc mở thẳng Google Sheet.
+
+## Deploy lên Vercel (tuỳ chọn, dùng API Node + Postgres có sẵn)
+1. Import repo này vào Vercel như một project riêng (không cần chỉnh build settings). Để trống `rsvpEndpoint`.
 2. Tạo database Postgres miễn phí (Neon: Vercel → Storage → Neon, hoặc neon.tech). Bảng `rsvps` sẽ tự tạo ở request đầu tiên.
    Nếu dùng chung database với bản Checkpoint thì hai trang sẽ chung danh sách khách; muốn tách riêng thì tạo database khác.
 3. Trong Vercel → Settings → Environment Variables, thêm `DATABASE_URL` và `ADMIN_KEY`, rồi redeploy.

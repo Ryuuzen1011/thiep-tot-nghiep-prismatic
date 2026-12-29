@@ -14,10 +14,16 @@ window.INVITE = {
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=H%E1%BB%8Dc+vi%E1%BB%87n+K%E1%BB%B9+thu%E1%BA%ADt+M%E1%BA%ADt+m%C3%A3+141+Chi%E1%BA%BFn+Th%E1%BA%AFng',
   contact: 'Zalo: 09xx xxx xxx',
 
+  // Nơi lưu đăng ký của khách.
+  //  - Để trống: dùng API /api/rsvp đi kèm repo (chạy local bằng `npm run dev`, hoặc deploy Vercel).
+  //  - GitHub Pages không chạy được API, nên dán URL Web App của Google Apps Script vào đây
+  //    (xem google-apps-script/README.md). Dữ liệu sẽ lưu vào Google Sheet của bạn.
+  rsvpEndpoint: '',
+
   // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).
   // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
   music: {
-    src: '/assets/music/stars-converge.mp3',
+    src: 'assets/music/stars-converge.mp3',
     title: 'Stars Converge',
     artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
     volume: 0.45, // 0 → 1

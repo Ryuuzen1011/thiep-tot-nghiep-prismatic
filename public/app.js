@@ -132,7 +132,7 @@
   }
   tick(); setInterval(tick, 1000);
 
-  fetch('/api/rsvp').then((r) => r.ok ? r.json() : null).then((s) => {
+  window.RsvpApi.stats().then((s) => {
     if (s && s.confirmed > 0) $('#ev-stats').textContent = `🎉 Đã có ${s.confirmed} lượt xác nhận sẽ đến (${s.people} người).`;
   }).catch(() => {});
 
@@ -226,9 +226,7 @@
     const btn = $('#btn-submit');
     btn.disabled = true; btn.textContent = 'Đang gửi…';
     try {
-      const res = await fetch('/api/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Gửi không thành công');
+      const data = await window.RsvpApi.save(payload);
       state.rsvp = { ...payload, id: data.id };
       save(LS.rsvp, state.rsvp);
       go('s-done');
