@@ -1,6 +1,6 @@
 # Tiến độ dự án: Thiệp mời lễ tốt nghiệp
 
-Cập nhật: 30/12/2026. Người tốt nghiệp: **Nguyễn Thế Minh Đức**, lớp AT19D, ngành An toàn thông tin, Học viện Kỹ thuật Mật mã.
+Cập nhật: 30/12/2026 (lần 2). Người tốt nghiệp: **Nguyễn Thế Minh Đức**, lớp AT19D, ngành An toàn thông tin, Học viện Kỹ thuật Mật mã.
 Buổi lễ (giờ tạm): 08:00, Thứ Năm 28/01/2027, số 141 Chiến Thắng, Tân Triều, Thanh Trì, Hà Nội.
 
 ## 1. Tổng quan
@@ -59,21 +59,27 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - **Bản đồ nhịp dựng sẵn**: `assets/music/stars-converge.beats.json` (tempo **139,5 BPM**, 440 nhịp trống + độ mạnh, mức bass mỗi 20ms). Nhịp lấy theo vị trí đang phát của bài (`audio.currentTime`, trừ độ trễ ra loa) nên khớp tuyệt đối, kể cả khi tua/lặp.
 - Không có bản đồ → tự bắt nhịp trực tiếp (spectral flux dải 40–150 Hz), kém chính xác hơn.
 - Biến CSS đặt trên các khối sân khấu: `--kick` (xung mỗi nhịp trống), `--bass`, `--mid`, `--high` (0→1); `window.StageBeat` cho JS.
-- **Loa**: màng loa được đặt transform trực tiếp mỗi khung hình (biến `--spk` trên từng loa), nảy đúng lúc trống + viền/quầng sáng hồng.
-- Theo **kick**: khán giả nhảy, lightstick nảy, quả cầu disco loé, đèn chiếu trên giàn, màn LED, chấm LIVE, viền sàn, con số setlist nảy, đếm ngược / thẻ pass / thanh nhạc phát sáng, pháo hoa, Mochi nhún, loé nhẹ đáy màn hình.
+- **Loa**: màng loa được đặt transform trực tiếp mỗi khung hình (biến `--spk` trên từng loa), nảy đúng lúc trống (mức ~0,4–0,5) + glow hồng ở màng loa và thân loa.
+- **Chỉ nhịp trống mạnh** (độ mạnh > 0,35 trong bản đồ nhịp) mới bật hiệu ứng, cường độ 0,5–0,85; ~8 nhịp / 8 giây.
+- Theo **kick**: khán giả nhảy (7px), lightstick nảy, quả cầu disco glow, đèn chiếu trên giàn sáng lên, màn LED, chấm LIVE, sàn LED sáng, con số setlist nảy, đếm ngược / thẻ pass / thanh nhạc glow, pháo hoa (khi kick > 0,6), Mochi nhún, loé rất nhẹ đáy màn hình.
 - Theo **bass**: ánh sàn, vòng đèn sau con số. **Mid**: lightstick sáng, nốt nhạc bay dày hơn. **High**: laser, đốm phản chiếu disco.
+- Biến nhịp chỉ cập nhật ~20 lần/giây (điện thoại ~11) và chỉ trên khối đang hiện, để đỡ tính lại style.
 - **Đèn spotlight lớn ở nền KHÔNG đồng bộ nhạc** (chiếu đều, đỡ chói).
 - Đổi bài nhạc: chạy `npm run dev`, mở `/tools/beatmap.html?src=../assets/music/ten-bai.mp3`, đợi xong, lưu kết quả thành `ten-bai.beats.json` cạnh file nhạc, rồi sửa `music.beats` trong `config.js`.
 
 ### Hiệu ứng khác
 - Sân khấu nền: spotlight quét, laser, mảnh pha lê, confetti, quả cầu disco + đốm phản chiếu, khán giả blob cầm lightstick, spectrum hologram.
+- **Quả cầu disco 2D** (SVG trong `index.html`): **không xoay**; ô gương phẳng tím, vài ô loé trắng → cyan lần lượt, 4 ngôi sao lấp lánh, glow trắng-tím (mạnh hơn chút theo nhịp). Đốm phản chiếu khắp phòng **không quay**, chỉ lấp lánh tại chỗ.
+- Viền hologram trên các khung chỉ xoay khi rê chuột vào; con số lớn ở setlist và màn LED đứng màu (đỡ vẽ lại mỗi khung hình).
 - Sân khấu mini màn mở đầu: giàn đèn 5 đèn chiếu, màn LED "LIVE", 2 loa, sàn LED, khói.
 - Pháo hoa + nốt nhạc (`stage-fx.js`). Con trỏ chuột (`cursor-fx.js`): vòng sáng, vệt sao, gợn sóng khi bấm; điện thoại chỉ có gợn sóng.
 
 ### Hiệu năng / điện thoại (`perf.js`)
-- Bật class `.lite` cho điện thoại/máy yếu; tự bật `.low` nếu đo thấy giật trong 5 giây đầu.
-- `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền; canvas 30 FPS, độ phân giải 1x. Ép chế độ: `?fx=full` hoặc `?fx=lite`.
-- Đã test giả lập 360×640, 390×844, 1280×820 (Edge, không GPU). **Chưa test điện thoại thật.**
+- Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 4 giây**: nếu > 20% khung hình chậm (> 40ms) thì tự hạ đầy đủ → `.lite` → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
+- `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền; canvas 30 FPS. Ép chế độ: `?fx=full` hoặc `?fx=lite`.
+- Canvas spectrum và pháo hoa luôn vẽ ở độ phân giải 1x. Mochi 3D: điện thoại 30 FPS (độ phân giải 1,25x), máy yếu 24 FPS, máy tính 30 FPS khi không nhạc / không chạm.
+- Ảnh 3D trong các ô lựa chọn ở hậu trường được **tạo dần từng ảnh** (có ô chờ nhấp nháy) thay vì tạo cùng lúc. Đếm ngược chỉ đổi chữ số, không dựng lại HTML mỗi giây.
+- Đã test giả lập 360×640, 390×844, 1280×820 (Edge, không GPU). Số FPS đo trong môi trường này dao động mạnh (7–43 FPS cùng một màn), không phản ánh đúng máy thật. **Chưa test điện thoại thật.**
 
 ## 4. Lưu đăng ký (backend)
 
@@ -122,7 +128,7 @@ Ngoài `public/`: `.github/workflows/pages.yml` (push `main` → deploy, gắn `
 - [ ] **Chốt giờ buổi lễ** trong `config.js` (`eventISO`, `timeText`) — 08:00 là giờ tạm.
 - [ ] Sửa các **stat** cho đúng thực tế (137 deadline, 812 ly cà phê… là số mẫu); điền `contact`.
 - [ ] Thử trang `/admin` bằng `ADMIN_KEY` thật.
-- [ ] **Test trên điện thoại thật** (iPhone Safari + Android): âm lượng iPhone, độ mượt, độ khớp nhịp loa, thời gian tạo ảnh 3D trong hậu trường (giả lập không GPU mất 1–3 giây/tab lần đầu).
+- [ ] **Test trên điện thoại thật** (iPhone Safari + Android): âm lượng iPhone, **độ mượt (bạn báo hơi lag — cần biết máy / trình duyệt / màn nào)**, độ khớp nhịp loa, ảnh 3D trong hậu trường.
 - [ ] Chọn **một** link để gửi khách (Prismatic hoặc 3D) vì dùng chung Sheet.
 - [ ] Rủi ro bản quyền: repo public chứa file mp3 của Riot.
 - [ ] File `pengu_pengu.glb` vẫn ở thư mục gốc trên máy (không nằm trong repo nào). Đã xoá khỏi repo Prismatic, nhưng vẫn còn trong **lịch sử commit** `8667ffe`, `d302bea`.
@@ -145,6 +151,10 @@ Ngoài `public/`: `.github/workflows/pages.yml` (push `main` → deploy, gắn `
 | `8667ffe`, `d302bea` | Thử model pengu 3D + chỉnh cho hợp theme (đã bỏ) |
 | `cee0968` | **Chuyển sang Mochi 3D** (giống repo 3D); đèn nền chiếu đều; **bản đồ nhịp**, loa khớp nhịp |
 | `1c412ed` | Tên chạy màu hologram ở màn mở đầu và vé mời |
+| `cdfd558` | Cập nhật TIEN-DO.md |
+| `94d49f8` | Giảm lag: tự hạ hiệu ứng liên tục, hiệu ứng nhịp dùng opacity/transform, ảnh 3D tạo dần, bớt animation mỗi khung hình |
+| `4ac5940` | Trả lại glow theo nhạc (disco, loa, sàn LED, lightstick, thẻ pass, đếm ngược, thanh nhạc); giảm nhịp: chỉ nhịp mạnh, biên độ nhẹ hơn |
+| `72993a8` | Quả cầu disco 2D không xoay, ô gương loé, sao lấp lánh; đốm phản chiếu thôi quay |
 
 ### 3D (`thiep-tot-nghiep-3d`)
 | Commit | Nội dung |
@@ -155,6 +165,10 @@ Ngoài `public/`: `.github/workflows/pages.yml` (push `main` → deploy, gắn `
 | `76175ca` | Sửa lỗi mất tên ở màn mở đầu; tách nhịp kick/bass/mid/high |
 | `a613716` | Đèn nền chiếu đều; bản đồ nhịp, loa khớp nhịp |
 | `49c2980` | Tên chạy màu hologram |
+| `f3dacf3` | Cập nhật TIEN-DO.md |
+| `08ea910` | Giảm lag (giống Prismatic `94d49f8`) |
+| `adae9f5` | Trả lại glow, giảm nhịp (giống `4ac5940`) |
+| `88096c5` | Quả cầu disco 2D (giống `72993a8`) |
 
 ### Checkpoint
 `f87660e` (bản đầu) → `f288f58` (tông xanh neon) → `95cd44d` (nhạc nền, mascot Mochi 2D, HTTP Range).
