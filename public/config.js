@@ -18,7 +18,7 @@ window.INVITE = {
   //  - Để trống: dùng API /api/rsvp đi kèm repo (chạy local bằng `npm run dev`, hoặc deploy Vercel).
   //  - GitHub Pages không chạy được API, nên dán URL Web App của Google Apps Script vào đây
   //    (xem google-apps-script/README.md). Dữ liệu sẽ lưu vào Google Sheet của bạn.
-  rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbw3C26MQbYypmCM5-8DHZ-yI9ltUfaqkSttTASmiGYGNrcHPnUAR46BpLE7R3VpiqOkKQ/exec',
+  rsvpEndpoint: 'https://script.google.com/macros/s/AKfycbzvnfR91H_TaEJ8mTP1V-63cTiVJlxczMfzzIfLILOHQ_36XES0AnAcCC7ZVU6qb3amFg/exec',
 
   // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).
   // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
