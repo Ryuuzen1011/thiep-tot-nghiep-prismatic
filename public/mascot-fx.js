@@ -181,7 +181,14 @@
     const clamp = (v) => Math.max(-1, Math.min(1, v));
     return [clamp(dx) * 5, clamp(dy) * 4];
   };
+  // ngón tay: chỉ nhìn về chỗ vừa chạm (không theo từng chuyển động khi cuộn, đỡ tốn CPU)
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    px = e.clientX; py = e.clientY; lastMove = Date.now();
+    look(toward);
+  }, { passive: true });
   document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
     px = e.clientX; py = e.clientY; lastMove = Date.now();
     if (!rafId) rafId = requestAnimationFrame(() => { rafId = 0; look(toward); });
   }, { passive: true });

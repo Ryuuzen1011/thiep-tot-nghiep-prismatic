@@ -13,11 +13,11 @@
   // ---------- kích thước ----------
   let W = 0, H = 0, N = 32;
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = (window.Perf && Perf.dpr) || Math.min(window.devicePixelRatio || 1, 1.5);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    N = Math.max(14, Math.min(44, Math.round(W / 30))); // số cột mỗi bên
+    N = Math.max(14, Math.min(window.Perf && Perf.lite ? 18 : 44, Math.round(W / 30))); // số cột mỗi bên
   }
   resize();
   window.addEventListener('resize', resize);
@@ -107,16 +107,21 @@
   // để trình duyệt không phải tính lại style cả trang mỗi khung hình (quan trọng trên điện thoại)
   const beatTargets = [document.querySelector('.stage-bg'), ...document.querySelectorAll('.stage-set, .lab-stage')].filter(Boolean);
   let lastBeat = -1, raf = 0;
+  let lastDraw = 0, lastBeatSet = 0;
   function frame(t) {
+    raf = requestAnimationFrame(frame);
+    const lite = window.Perf && Perf.lite;
+    if (lite && t - lastDraw < 31) return; // chế độ nhẹ: 30 khung hình/giây
+    lastDraw = t;
     analyse(t);
     draw();
     const b = Math.min(1, bass * 0.6 + beat * 0.5);
     window.StageBeat.beat = beat; window.StageBeat.bass = bass; window.StageBeat.live = isLive;
-    if (Math.abs(b - lastBeat) > 0.02) {
-      lastBeat = b;
+    // --beat làm trình duyệt tính lại style cả vùng sân khấu: chế độ nhẹ chỉ cập nhật ~12 lần/giây
+    if (Math.abs(b - lastBeat) > (lite ? 0.06 : 0.02) && (!lite || t - lastBeatSet > 80)) {
+      lastBeat = b; lastBeatSet = t;
       for (const el of beatTargets) el.style.setProperty('--beat', b.toFixed(2));
     }
-    raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => {

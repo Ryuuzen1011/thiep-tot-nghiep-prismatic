@@ -9,7 +9,7 @@
   let W = 0, H = 0, small = false;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = (window.Perf && Perf.dpr) || Math.min(window.devicePixelRatio || 1, 1.5);
     W = cv.clientWidth; H = cv.clientHeight; small = W < 600;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -28,7 +28,7 @@
   }
 
   function explode(r) {
-    const n = small ? 34 : 56;
+    const n = window.Perf && Perf.low ? 22 : small ? 30 : 56;
     const c2 = pick(COLORS);
     const speed = rnd(2.2, 3.4) * Math.max(0.7, Math.min(1.2, W / 900));
     for (let i = 0; i < n; i++) {
@@ -46,7 +46,9 @@
 
   let last = 0, nextFw = 1500, nextNote = 600, lastBeatFw = 0, prevBeat = 0;
   function frame(t) {
-    const dt = Math.min(48, t - (last || t)); last = t;
+    const lite = window.Perf && Perf.lite;
+    if (lite && last && t - last < 31) { raf = requestAnimationFrame(frame); return; } // 30 khung hình/giây
+    const dt = Math.min(64, t - (last || t)); last = t;
     const k = dt / 16.7;
     const sb = window.StageBeat || { beat: 0, live: false };
 

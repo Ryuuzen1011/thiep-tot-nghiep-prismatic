@@ -64,6 +64,27 @@
   const INK = '#15305E';
   let uid = 0;
 
+  // pha màu: t > 0 sáng hơn (pha trắng), t < 0 tối hơn (pha màu viền tím than)
+  function shade(hex, t) {
+    const n = parseInt(hex.slice(1), 16), to = t > 0 ? [255, 255, 255] : [24, 14, 60], k = Math.abs(t);
+    const c = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (to[i] - v) * k));
+    return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+  // "sơn" dùng chung cho đầu, tai, tay: gradient có điểm sáng + viền cùng tông
+  function paint(skin, id) {
+    return {
+      raw: skin,
+      fill: `url(#sk${id})`,
+      line: shade(skin, -0.55),
+      defs: `<radialGradient id="sk${id}" cx=".36" cy=".3" r=".85">
+          <stop offset="0" stop-color="${shade(skin, 0.45)}"/><stop offset=".55" stop-color="${skin}"/><stop offset="1" stop-color="${shade(skin, -0.22)}"/></radialGradient>
+        <linearGradient id="bs${id}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#180e3c" stop-opacity=".32"/></linearGradient>`,
+    };
+  }
+  const hand = (x, y, P) => `<circle cx="${x}" cy="${y}" r="11" fill="${P.fill}" stroke="${P.line}" stroke-width="2.5"/>
+    <circle cx="${x - 3.5}" cy="${y - 4}" r="3.2" fill="#fff" opacity=".35"/>`;
+
   function aura(type, c, id) {
     switch (type) {
       case 'glow':
@@ -88,10 +109,13 @@
     }
   }
 
-  function body(type, skin) {
+  function body(type, P, id) {
     const shape = 'M62 150 Q60 142 70 142 L130 142 Q140 142 138 150 L148 220 Q149 228 141 228 L59 228 Q51 228 52 220 Z';
-    const legs = `<rect x="68" y="222" width="24" height="14" rx="7" fill="${INK}"/><rect x="108" y="222" width="24" height="14" rx="7" fill="${INK}"/>`;
-    const hands = `<circle cx="52" cy="186" r="11" fill="${skin}"/><circle cx="148" cy="186" r="11" fill="${skin}"/>`;
+    const shoe = (x) => `<path d="M${x} 236 Q${x} 222 ${x + 12} 222 Q${x + 24} 222 ${x + 24} 236 Z" fill="#2b1d5c" stroke="#180e3c" stroke-width="2"/>
+      <ellipse cx="${x + 8}" cy="227" rx="4" ry="2" fill="#fff" opacity=".35"/>`;
+    const legs = shoe(68) + shoe(108);
+    const hands = hand(52, 186, P) + hand(148, 186, P);
+    const skin = P.raw;
     let fill = '#F2F3F5', extra = '';
     switch (type) {
       case 'tee':
@@ -121,18 +145,40 @@
           <path d="M84 196 l8-10 8 10-8 10z" fill="#FFD84D"/><path d="M108 196 l8-10 8 10-8 10z" fill="#3FD0E6"/>`;
         break;
     }
-    return `${legs}<path d="${shape}" fill="${fill}"/>${extra}${hands}`;
+    // thân: màu trang phục + lớp đổ bóng trái sáng / phải tối + viền
+    return `${legs}<path d="${shape}" fill="${fill}"/>${extra}
+      <path d="${shape}" fill="url(#bs${id})"/><path d="${shape}" fill="none" stroke="#180e3c" stroke-opacity=".55" stroke-width="2.5" stroke-linejoin="round"/>
+      ${hands}`;
   }
 
-  function head(skin) {
-    return `<circle cx="64" cy="52" r="14" fill="${skin}"/><circle cx="136" cy="52" r="14" fill="${skin}"/>
-      <path d="M50 80 C50 52 70 40 100 40 C130 40 150 52 150 80 L153 112 C155 138 132 148 100 148 C68 148 45 138 47 112 Z" fill="${skin}"/>`;
+  function head(P, hatType) {
+    const H = 'M50 80 C50 52 70 40 100 40 C130 40 150 52 150 80 L153 112 C155 138 132 148 100 148 C68 148 45 138 47 112 Z';
+    const ear = (x) => `<circle cx="${x}" cy="52" r="14" fill="${P.fill}" stroke="${P.line}" stroke-width="2.5"/>
+      <circle cx="${x}" cy="53" r="7.5" fill="#ffb3d1" opacity=".75"/>`;
+    // sợi tóc vểnh, chỉ khi không đội mũ che mất
+    const tuft = ['none', 'halo'].includes(hatType)
+      ? `<path d="M98 42 C92 30 100 22 110 24 C104 27 102 33 106 41" fill="${P.fill}" stroke="${P.line}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
+    return `${ear(64)}${ear(136)}${tuft}
+      <path d="${H}" fill="${P.fill}" stroke="${P.line}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M58 116 C62 136 82 145 100 145 C118 145 138 136 142 116 C136 132 118 139 100 139 C82 139 64 132 58 116Z" fill="#180e3c" opacity=".1"/>
+      <ellipse cx="76" cy="60" rx="17" ry="8" transform="rotate(-22 76 60)" fill="#fff" opacity=".38"/>
+      <circle cx="96" cy="52" r="3" fill="#fff" opacity=".45"/>`;
   }
 
   // Biểu cảm. Ngoài các mặt chọn được trong Lab còn có 'dizzy', 'shy' chỉ hiện khi khách chạm vào nhân vật (mascot-fx.js).
   function face(type) {
     const line = (d, w = 5) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const eye = (x) => `<ellipse cx="${x}" cy="98" rx="8" ry="11" fill="${INK}"/><circle cx="${x + 3}" cy="93" r="3" fill="#fff"/>`;
+    // mắt anime: tròng tối, ánh tím-cyan ở đáy, 2 điểm sáng, mi mắt cong và một sợi mi vểnh ra ngoài
+    const eye = (x) => {
+      const out = x < 100 ? -1 : 1;
+      return `<ellipse cx="${x}" cy="98" rx="9" ry="12" fill="#1c1240"/>
+        <ellipse cx="${x}" cy="103" rx="7" ry="6.5" fill="#6f7bff" opacity=".75"/>
+        <ellipse cx="${x}" cy="105" rx="4.5" ry="3.5" fill="#7fe9ff" opacity=".6"/>
+        <circle cx="${x - 3.5}" cy="92.5" r="3.8" fill="#fff"/>
+        <circle cx="${x + 3.5}" cy="104.5" r="1.7" fill="#fff" opacity=".9"/>
+        <path d="M${x - 10} 90 Q${x} 82 ${x + 10} 90" fill="none" stroke="#1c1240" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M${x + 9 * out} 89 l${4 * out} -4" stroke="#1c1240" stroke-width="2.6" stroke-linecap="round"/>`;
+    };
     const arc = (x) => line(`M${x - 9} 101 Q${x} 87 ${x + 9} 101`);
     const down = (x) => line(`M${x - 9} 97 Q${x} 104 ${x + 9} 97`);
     const star = (x) => `<path transform="translate(${x} 98)" d="M0-12 L3.5-4 12-3.5 5.5 2.5 7.5 11 0 6.5-7.5 11-5.5 2.5-12-3.5-3.5-4Z" fill="#FFD84D" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
@@ -142,7 +188,11 @@
     const spiral = (x) => line(`M${x} 98 m-1 0 a1 1 0 1 1 2 0 a3 3 0 1 1 -6 0 a5 5 0 1 1 10 0 a7.5 7.5 0 1 1 -15 0`, 2.6);
     const lens = (x) => `<path d="M${x - 17} 89 H${x + 17} L${x + 14} 104 Q${x + 12} 111 ${x + 5} 111 H${x - 5} Q${x - 12} 111 ${x - 14} 104 Z" fill="#161229" stroke="#FF8AD8" stroke-width="1.6"/>
       <path d="M${x - 11} 93 L${x - 4} 93 L${x - 8} 103 Z" fill="#fff" opacity=".45"/>`;
-    const blush = (rx = 9, ry = 5, op = 0.6) => `<ellipse cx="64" cy="117" rx="${rx}" ry="${ry}" fill="#FF8FB8" opacity="${op}"/><ellipse cx="136" cy="117" rx="${rx}" ry="${ry}" fill="#FF8FB8" opacity="${op}"/>`;
+    // má hồng 2 lớp (lớp ngoài nhạt, lớp trong đậm) cho cảm giác mềm, kèm 3 vạch nhỏ kiểu anime
+    const blush = (rx = 9, ry = 5, op = 0.6) => [64, 136].map((x) =>
+      `<ellipse cx="${x}" cy="117" rx="${rx + 3}" ry="${ry + 2}" fill="#FF8FB8" opacity="${(op * 0.45).toFixed(2)}"/>
+       <ellipse cx="${x}" cy="117" rx="${rx}" ry="${ry}" fill="#FF7AA8" opacity="${op}"/>
+       <path d="M${x - 5} 119 l2-4 M${x} 119 l2-4 M${x + 5} 119 l2-4" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>`).join('');
     const smile = line('M92 119 Q96 124 100 119 Q104 124 108 119', 3.5);
 
     let eyes, mouth = smile, cheeks = blush();
@@ -190,7 +240,8 @@
     return `<g class="face">${eyes}${cheeks}${mouth}</g>`;
   }
 
-  function hat(type, skin) {
+  function hat(type, P) {
+    const skin = P.fill;
     switch (type) {
       case 'grad':
         return `<path d="M72 44 L72 60 Q100 70 128 60 L128 44Z" fill="${INK}"/>
@@ -202,8 +253,8 @@
         return `<path d="M66 50 L70 16 L86 34 L100 8 L114 34 L130 16 L134 50Z" fill="#FFD84D" stroke="#E0B92A" stroke-width="3" stroke-linejoin="round"/>
           <circle cx="100" cy="38" r="5" fill="#ED4245"/><circle cx="80" cy="42" r="3.5" fill="#4FD1E8"/><circle cx="120" cy="42" r="3.5" fill="#57F287"/>`;
       case 'catears':
-        return `<path d="M52 58 L56 14 L88 42Z" fill="${skin}"/><path d="M58 48 L60 26 L76 42Z" fill="#FF8FB8"/>
-          <path d="M148 58 L144 14 L112 42Z" fill="${skin}"/><path d="M142 48 L140 26 L124 42Z" fill="#FF8FB8"/>`;
+        return `<path d="M52 58 L56 14 L88 42Z" fill="${skin}" stroke="${P.line}" stroke-width="2.5" stroke-linejoin="round"/><path d="M58 48 L60 26 L76 42Z" fill="#FF8FB8"/>
+          <path d="M148 58 L144 14 L112 42Z" fill="${skin}" stroke="${P.line}" stroke-width="2.5" stroke-linejoin="round"/><path d="M142 48 L140 26 L124 42Z" fill="#FF8FB8"/>`;
       case 'halo':
         return `<ellipse class="bob" cx="100" cy="18" rx="34" ry="9" fill="none" stroke="#FFD84D" stroke-width="6"/>`;
       case 'beanie':
@@ -213,17 +264,17 @@
     }
   }
 
-  function item(type, skin) {
+  function item(type, P) {
     switch (type) {
       case 'diploma':
         return `<g transform="rotate(-30 160 180)"><rect x="128" y="172" width="64" height="18" rx="9" fill="#FFF4D6" stroke="#D9C79C" stroke-width="2"/>
           <ellipse cx="190" cy="181" rx="5" ry="9" fill="#EADCB6"/><rect x="154" y="170" width="8" height="22" fill="#ED4245"/></g>
-          <circle cx="148" cy="186" r="11" fill="${skin}"/>`;
+          ${hand(148, 186, P)}`;
       case 'bouquet':
         return `<path d="M160 214 L140 168 L180 168Z" fill="#F2F3F5" stroke="#D8D9DC" stroke-width="2"/>
           <circle cx="148" cy="160" r="11" fill="#EB459E"/><circle cx="170" cy="158" r="11" fill="#FFD84D"/><circle cx="160" cy="146" r="11" fill="#ED4245"/>
           <circle cx="148" cy="160" r="4" fill="#fff" opacity=".6"/><circle cx="170" cy="158" r="4" fill="#fff" opacity=".6"/><circle cx="160" cy="146" r="4" fill="#fff" opacity=".6"/>
-          <circle cx="148" cy="186" r="11" fill="${skin}"/>`;
+          ${hand(148, 186, P)}`;
       case 'balloon':
         return `<path d="M150 184 Q168 140 170 96" fill="none" stroke="#F2F3F5" stroke-width="2"/>
           <g class="bob"><ellipse cx="172" cy="70" rx="22" ry="27" fill="#EB459E"/><ellipse cx="164" cy="60" rx="6" ry="9" fill="#fff" opacity=".45"/>
@@ -232,7 +283,7 @@
         return `<rect x="70" y="176" width="60" height="30" rx="14" fill="#2B2D31"/>
           <path d="M84 186 v10 M79 191 h10" stroke="#F2F3F5" stroke-width="3" stroke-linecap="round"/>
           <circle cx="114" cy="187" r="3.5" fill="#57F287"/><circle cx="121" cy="194" r="3.5" fill="#ED4245"/>
-          <circle cx="62" cy="190" r="11" fill="${skin}"/><circle cx="138" cy="190" r="11" fill="${skin}"/>`;
+          ${hand(62, 190, P)}${hand(138, 190, P)}`;
       default: return '';
     }
   }
@@ -242,9 +293,12 @@
     const skin = COLORS[c.color] || COLORS.sky;
     const id = ++uid;
     const cls = opts.static ? 'char static' : 'char';
+    const P = paint(skin, id);
     return `<svg class="${cls}" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" style="--skin:${skin}" role="img" aria-label="Nhân vật">
+      <defs>${P.defs}</defs>
       <g class="aura">${aura(c.aura, skin, id)}</g>
-      <g class="figure">${body(c.outfit, skin)}${head(skin)}${face(c.face)}${hat(c.hat, skin)}${item(c.item, skin)}</g>
+      <ellipse cx="100" cy="236" rx="44" ry="4.5" fill="#0a0420" opacity=".35"/>
+      <g class="figure">${body(c.outfit, P, id)}${head(P, c.hat)}${face(c.face)}${hat(c.hat, P)}${item(c.item, P)}</g>
     </svg>`;
   }
 
