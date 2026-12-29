@@ -28,13 +28,27 @@
   }
 
   // ---------- navigation ----------
-  function go(id) {
+  // Mỗi lần chuyển màn đều ghi vào lịch sử trình duyệt, nên nút "‹ Quay lại", nút Back của trình duyệt
+  // và cử chỉ vuốt quay lại trên điện thoại đều đưa khách về màn trước (vé, setlist…) thay vì thoát trang.
+  const BACKABLE = ['s-event', 's-lab', 's-rsvp', 's-done'];
+  function go(id, opts = {}) {
+    if (id !== 's-story') clearTimeout(timer); // rời setlist thì dừng tự chuyển slide
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
     window.scrollTo(0, 0);
+    $('#btn-nav-back').hidden = !BACKABLE.includes(id);
+    if (opts.push !== false && history.state?.screen !== id) history.pushState({ screen: id }, '');
     if (id === 's-lab') renderLab();
     if (id === 's-rsvp') fillRsvp();
     if (id === 's-done') renderDone();
   }
+  history.replaceState({ screen: 's-intro' }, '');
+  window.addEventListener('popstate', (e) => {
+    const id = e.state?.screen || 's-intro';
+    if (id === 's-done' && !state.rsvp) return go('s-rsvp', { push: false });
+    go(id, { push: false });
+    if (id === 's-story') startStory();
+  });
+  $('#btn-nav-back').onclick = () => history.back();
 
   // ---------- intro ----------
   $('#intro-name').textContent = CFG.graduate;
@@ -124,6 +138,8 @@
   $('#ev-address').textContent = CFG.address;
   $('#ev-map').href = CFG.mapUrl;
   $('#btn-to-lab').onclick = () => go('s-lab');
+  $('#btn-replay').onclick = () => { go('s-story'); startStory(); };
+  $('#btn-view-ticket').onclick = () => go('s-event');
 
   function tick() {
     let d = Math.max(0, eventDate - Date.now()) / 1000;
