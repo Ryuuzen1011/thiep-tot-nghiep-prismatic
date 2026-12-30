@@ -66,8 +66,7 @@
   function frame(t) {
     raf = 0;
     if (document.hidden || !screen.classList.contains('active')) { last = 0; return; }
-    const fps = (window.Perf && window.Perf.fps) || 60;
-    if (!last || t - last >= 1000 / fps - 4) {
+    if (!last || t - last >= ((window.Perf && window.Perf.gap) || 12)) {
       const dt = last ? Math.min((t - last) / 1000, 0.1) : 0;
       last = t;
       if (!drag) {

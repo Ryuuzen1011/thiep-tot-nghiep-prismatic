@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const Perf = window.Perf || { lite: false, low: false };
+const Perf = window.Perf || { lite: false, low: false, gap: 12 };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cfg = Object.assign({ model: '', scale: 1, offsetY: 0, rotateY: 0 }, window.INVITE && window.INVITE.mascot3d);
 
@@ -200,7 +200,7 @@ function buildMochi(input) {
   // ---------- mặt ----------
   const face = new THREE.Group(); face.position.z = 0.6; head.add(face);
   const flat = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 0.35, p = face) => { const m = new THREE.Mesh(G(geo), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; };
-  const IRIS = basic(0x6f7bff), CYAN = basic(0x7fe9ff), BLUSH = basic(0xff7aa8, { transparent: true, opacity: 0.55, depthWrite: false });
+  const IRIS = basic(0x6f7bff), CYAN = basic(0x7fe9ff), TONGUE = basic(0xff6f91), BLUSH = basic(0xff7aa8, { transparent: true, opacity: 0.55, depthWrite: false });
   const sets = {};
   const set = (name) => (sets[name] = sets[name] || (() => { const g = new THREE.Group(); face.add(g); return g; })());
   const blinkers = [];
@@ -210,31 +210,45 @@ function buildMochi(input) {
     const e = new THREE.Group(); e.position.set(x, y, 0); set('normal').add(e); blinkers.push(e);
     flat(sph(0.13), INK, 0, 0, 0, 0.82, 1.08, 0.35, e); flat(sph(0.085), IRIS, 0, -0.04, 0.03, 0.9, 0.75, 0.3, e);
     flat(sph(0.05), CYAN, 0, -0.07, 0.045, 1, 0.6, 0.25, e); flat(sph(0.04), WHITE, -0.04, 0.055, 0.06, 1, 1, 0.4, e); flat(sph(0.018), WHITE, 0.035, -0.05, 0.065, 1, 1, 0.4, e);
-    const up = flat(new THREE.TorusGeometry(0.085, 0.022, 8, 20, Math.PI), INK, x, y - 0.02, 0.02, 1, 1, 1, set('happy'));
-    const down = flat(new THREE.TorusGeometry(0.08, 0.022, 8, 20, Math.PI), INK, x, y + 0.03, 0.02, 1, 1, 1, set('down')); down.rotation.z = Math.PI;
+    const up = flat(new THREE.TorusGeometry(0.085, 0.022, 8, 20, Math.PI), INK, x, y - 0.02, 0.045, 1, 1, 1, set('happy'));
+    const down = flat(new THREE.TorusGeometry(0.08, 0.022, 8, 20, Math.PI), INK, x, y + 0.03, 0.045, 1, 1, 1, set('down')); down.rotation.z = Math.PI;
     flat(starGeo(0.11, 0.05, 0.03), toon(0xffd36b), x, y, 0.03, 1, 1, 1, set('star'));
     flat(heartGeo(0.1), basic(0xff4f8b), x, y - 0.03, 0.03, 1, 1, 1, set('love'));
     const big = new THREE.Group(); big.position.set(x, y, 0); set('surprised').add(big);
     flat(sph(0.12), INK, 0, 0, 0, 1, 1, 0.35, big); flat(sph(0.045), WHITE, -0.035, 0.04, 0.05, 1, 1, 0.4, big);
-    flat(new THREE.TorusGeometry(0.07, 0.016, 6, 24, Math.PI * 3.2), INK, x, y, 0.02, 1, 1, 1, set('dizzy'));
-    for (const d of [1, -1]) { const ch = flat(new THREE.BoxGeometry(0.13, 0.03, 0.03), INK, x - 0.02 * s, y + 0.035 * d, 0.02, 1, 1, 1, set('laugh')); ch.rotation.z = 0.5 * d * -s; }
+    flat(spiralGeo(0.095, 2.2), INK, x, y, 0.055, s, 1, 0.8, set('dizzy'));
+    // mắt cười tít "> <": mũi nhọn hướng vào giữa mặt
+    for (const d of [1, -1]) { const ch = flat(new THREE.CapsuleGeometry(0.019, 0.12, 4, 10), INK, x, y + 0.03 * d, 0.055, 1, 1, 0.8, set('laugh')); ch.rotation.z = Math.atan2(-s * 0.11, 0.06 * d); }
     // kính râm
-    flat(new THREE.CapsuleGeometry(0.075, 0.1, 4, 12), basic(0x161229), x, y, 0.04, 1, 0.9, 0.3, set('cool')).rotation.z = Math.PI / 2;
-    flat(sph(0.03), basic(0xffffff, { transparent: true, opacity: 0.5 }), x - 0.05, y + 0.03, 0.08, 1, 0.6, 0.3, set('cool'));
+    flat(new THREE.CapsuleGeometry(0.105, 0.11, 6, 18), basic(0x161229), x, y, 0.06, 1, 1, 0.35, set('cool')).rotation.z = Math.PI / 2;
+    const shine = flat(new THREE.CapsuleGeometry(0.014, 0.08, 4, 8), basic(0xffffff, { transparent: true, opacity: 0.65 }), x - 0.05, y + 0.03, 0.105, 1, 1, 0.3, set('cool')); shine.rotation.z = -0.6;
     // mắt nháy: mắt trái thường, mắt phải cong
-    if (s < 0) { const w = e.clone(); set('wink').add(w); blinkers.push(w); } else flat(new THREE.TorusGeometry(0.085, 0.022, 8, 20, Math.PI), INK, x, y - 0.02, 0.02, 1, 1, 1, set('wink'));
+    if (s < 0) { const w = e.clone(); set('wink').add(w); blinkers.push(w); } else flat(new THREE.TorusGeometry(0.085, 0.022, 8, 20, Math.PI), INK, x, y - 0.02, 0.045, 1, 1, 1, set('wink'));
     flat(sph(0.1), BLUSH, 0.4 * s, -0.16, -0.05, 1, 0.55, 0.3, set('blush'));
     flat(sph(0.13), BLUSH, 0.38 * s, -0.15, -0.04, 1.2, 0.6, 0.3, set('blushBig'));
   }
-  flat(new THREE.BoxGeometry(0.1, 0.025, 0.02), basic(0x161229), 0, 0.04, 0.05, 1, 1, 1, set('cool'));
+  flat(new THREE.BoxGeometry(0.16, 0.035, 0.03), basic(0x161229), 0, 0.05, 0.085, 1, 1, 1, set('cool'));
   const zs = [];
   for (let i = 0; i < 2; i++) { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures().z, transparent: true, depthWrite: false })); own.mats.push(z.material); z.scale.setScalar(0.18 - i * 0.05); z.position.set(0.55 + i * 0.12, 0.45 + i * 0.16, 0.1); head.add(z); zs.push(z); }
   const mouths = {
-    smile: flat(new THREE.TorusGeometry(0.06, 0.016, 8, 20, Math.PI), INK, 0, -0.14, 0.04, 1, 1, 1),
-    open: flat(sph(0.07), INK, 0, -0.17, 0.02, 1, 1.2, 0.3),
-    big: flat(new THREE.SphereGeometry(0.11, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), INK, 0, -0.12, 0.02, 1, 1, 0.3),
-    small: flat(sph(0.035), INK, 0, -0.16, 0.03, 1, 1.2, 0.3),
+    smile: flat(new THREE.TorusGeometry(0.06, 0.016, 8, 20, Math.PI), INK, 0, -0.14, 0.05, 1, 1, 1),
+    open: mouthOpen(), big: mouthLaugh(),
+    small: flat(sph(0.042), INK, 0, -0.17, 0.045, 1, 1.25, 0.3),
   };
+  // miệng há tròn, có lưỡi
+  function mouthOpen() {
+    const g = new THREE.Group(); g.position.set(0, -0.19, 0.045); face.add(g);
+    flat(sph(0.075), INK, 0, 0, 0, 1, 1.15, 0.3, g); flat(sph(0.05), TONGUE, 0, -0.035, 0.012, 1, 0.75, 0.3, g);
+    return g;
+  }
+  // miệng cười lớn: nửa hình tròn, có răng và lưỡi
+  function mouthLaugh() {
+    const g = new THREE.Group(); g.position.set(0, -0.12, 0.06); g.rotation.x = 0.22; face.add(g);
+    flat(smileGeo(0.135, 0.18), INK, 0, 0, 0, 1, 1, 1, g);
+    flat(smileGeo(0.075, 0.075), TONGUE, 0, -0.1, 0.006, 1, 0.85, 1, g).rotation.z = Math.PI;
+    flat(new THREE.CapsuleGeometry(0.016, 0.17, 4, 10), WHITE, 0, -0.022, 0.02, 1, 1, 0.5, g).rotation.z = Math.PI / 2;
+    return g;
+  }
   mouths.smile.rotation.z = Math.PI;
   const FACES = {
     dot: ['normal', 'smile'], happy: ['happy', 'smile'], wink: ['wink', 'smile'], star: ['star', 'open'], laugh: ['laugh', 'big'],
@@ -359,6 +373,16 @@ function starGeo(R, r, depth = 0.03) {
   const s = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * rad, -Math.sin(a) * rad) : s.moveTo(Math.cos(a) * rad, -Math.sin(a) * rad); }
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+}
+// miệng cười: cạnh trên phẳng, đáy cong (rộng 2a, sâu b)
+function smileGeo(a, b) {
+  const s = new THREE.Shape(); s.moveTo(-a, 0); s.lineTo(a, 0); s.bezierCurveTo(a, -b * 0.8, a * 0.55, -b, 0, -b); s.bezierCurveTo(-a * 0.55, -b, -a, -b * 0.8, -a, 0);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false });
+}
+// mắt chóng mặt: đường xoắn ốc
+function spiralGeo(R, turns) {
+  const pts = []; for (let i = 0; i <= 40; i++) { const k = i / 40, a = k * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * R * k, Math.sin(a) * R * k, 0)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.012, 6);
 }
 function heartGeo(k) {
   const s = new THREE.Shape();
@@ -501,10 +525,7 @@ class Viewer {
     this.raf = 0;
     if (!this.visible()) return;
     this.raf = requestAnimationFrame((x) => this.frame(x));
-    // điện thoại 30 khung hình/giây, máy yếu 24; khi đứng yên không nhạc và không ai chạm thì 20 là đủ mượt
-    const idle = !this.action && !(window.StageBeat && window.StageBeat.live);
-    const gap = Perf.low ? 41 : Perf.lite ? 31 : idle ? 33 : 0;
-    if (gap && this.lastFrame && ts - this.lastFrame < gap) return;
+    if (this.lastFrame && ts - this.lastFrame < Perf.gap) return; // nhịp vẽ chung, xem perf.js
     this.lastFrame = ts;
     const t = now(), dt = this.lastT ? Math.min(t - this.lastT, 0.1) : 0; this.lastT = t;
     const s = this.state, st = this.stage;

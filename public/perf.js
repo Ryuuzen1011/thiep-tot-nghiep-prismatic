@@ -1,34 +1,40 @@
 // Chạy sớm trong <head>: bật "chế độ nhẹ" (class lite trên <html>) cho điện thoại / máy yếu,
-// và THEO DÕI LIÊN TỤC: cứ mỗi ~4 giây, nếu nhiều khung hình bị chậm (> 40ms) thì tự hạ mức hiệu ứng
-// đầy đủ -> lite -> low (không bao giờ tự nâng lại, để không nhấp nháy qua lại).
-// style.css và các file canvas / 3D đọc window.Perf để giảm hiệu ứng nặng.
+// và THEO DÕI LIÊN TỤC: cứ mỗi ~3 giây đo một lần, hai lần liền bị chậm thì hạ một mức (không tự nâng lại, để không nhấp nháy):
+//   0 đầy đủ, 60 hình/giây  ->  1 nhẹ, 60 hình/giây  ->  2 nhẹ, 30 hình/giây  ->  3 thấp nhất (class low)
+// Perf.gap = khoảng cách tối thiểu (ms) giữa hai lần vẽ, dùng chung cho 3D, phổ nhạc, pháo hoa, pha lê.
+// gap 12: màn 60 Hz vẽ mọi khung; màn 120/144 Hz vẽ cách khung (60/72 hình/giây) nên vẫn đều mà không tốn gấp đôi.
 (function () {
   const root = document.documentElement;
   const coarse = matchMedia('(pointer: coarse)').matches;
-  const lite = coarse || innerWidth < 700 || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-  const Perf = window.Perf = { lite, low: false, fps: lite ? 30 : 60, dpr: lite ? 1 : Math.min(devicePixelRatio || 1, 1.5) };
-  const toLite = () => { root.classList.add('lite'); Object.assign(Perf, { lite: true, fps: 30, dpr: 1 }); dispatchEvent(new Event('perfchange')); };
-  const toLow = () => { root.classList.add('lite', 'low'); Object.assign(Perf, { lite: true, low: true, fps: 30, dpr: 1 }); dispatchEvent(new Event('perfchange')); };
-  if (lite) root.classList.add('lite');
-
+  const weak = coarse || innerWidth < 700 || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const Perf = window.Perf = {};
+  function setLevel(level) {
+    Object.assign(Perf, { level, lite: level >= 1, low: level >= 3, fps: level >= 2 ? 30 : 60, gap: level >= 2 ? 31 : 12,
+      dpr: level >= 1 ? 1 : Math.min(devicePixelRatio || 1, 1.5) });
+    root.classList.toggle('lite', Perf.lite); root.classList.toggle('low', Perf.low);
+    dispatchEvent(new Event('perfchange'));
+  }
   // cho phép ép chế độ khi test: ?fx=full hoặc ?fx=lite
   const force = new URLSearchParams(location.search).get('fx');
-  if (force === 'full') { root.classList.remove('lite'); Object.assign(Perf, { lite: false, fps: 60, dpr: Math.min(devicePixelRatio || 1, 1.5) }); return; }
-  if (force === 'lite') { toLite(); return; }
+  setLevel(force === 'full' ? 0 : force === 'lite' || weak ? 1 : 0);
+  if (force === 'full' || force === 'lite') return;
 
-  let n = 0, slow = 0, last = 0, t0 = 0;
+  let n = 0, slow = 0, last = 0, t0 = 0, bad = 0;
+  const reset = () => { n = slow = 0; t0 = 0; last = 0; };
   function sample(t) {
-    if (document.hidden) { last = 0; return requestAnimationFrame(sample); } // tab ẩn: bỏ qua
+    if (Perf.level >= 3) return;                 // đã ở mức thấp nhất thì thôi đo
+    requestAnimationFrame(sample);
+    if (document.hidden || (last && t - last > 400)) return reset(); // tab ẩn / vừa quay lại / đang tải: bỏ qua
     if (!t0) t0 = t;
-    if (last) { n++; if (t - last > 40) slow++; }
+    if (last) { n++; if (t - last > (Perf.level >= 2 ? 42 : 25)) slow++; }
     last = t;
-    if (t - t0 >= 4000) {
-      if (n > 20 && slow / n > 0.2) { if (!Perf.lite) toLite(); else if (!Perf.low) toLow(); }
-      n = slow = 0; t0 = t;
+    if (t - t0 >= 3000) {
+      bad = n > 20 && slow / n > 0.3 ? bad + 1 : 0;
+      if (bad >= 2) { bad = 0; setLevel(Perf.level + 1); }
+      reset();
     }
-    if (!Perf.low) requestAnimationFrame(sample); // đã ở mức thấp nhất thì thôi đo
   }
   addEventListener('load', () => requestAnimationFrame(sample));
   // đổi màn hình (vé mời, hậu trường…) thì đo lại từ đầu để không tính khung hình lúc chuyển cảnh
-  addEventListener('click', () => { n = slow = 0; t0 = 0; last = 0; }, true);
+  addEventListener('click', reset, true);
 })();

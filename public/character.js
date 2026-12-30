@@ -39,7 +39,7 @@
       { id: 'glow', label: 'Phát sáng' },
       { id: 'sparkle', label: 'Lấp lánh' },
       { id: 'rainbow', label: 'Cầu vồng' },
-      { id: 'fire', label: 'Cà phê rực lửa', rare: true },
+      { id: 'fire', label: 'Cày đêm rực lửa', rare: true },
     ],
     item: [
       { id: 'none', label: 'Không' },

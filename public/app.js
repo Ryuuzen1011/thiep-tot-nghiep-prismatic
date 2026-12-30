@@ -110,7 +110,7 @@
     }
     $('#slide').innerHTML = `
       <div class="kicker">${esc(s.kicker)}</div>
-      <div class="big-value" data-v="${esc(s.value)}">${esc(s.value)}</div>
+      <div class="big-value" data-v="${esc(s.value)}"><i aria-hidden="true">${esc(s.value)}</i><b>${esc(s.value)}</b></div>
       <div class="unit">${esc(s.unit)}</div>
       <p>${esc(s.text)}</p>
       ${s.badge ? `<div class="clear-badge" role="img" aria-label="${esc(s.badge)}"><div class="cb-plate">
@@ -130,11 +130,13 @@
     const target = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
     if (!target) return;
     const fmtNum = { minimumFractionDigits: dec, maximumFractionDigits: dec };
+    const layers = [...el.children]; // lớp viền màu + lớp chữ chuyển màu
+    const show = (txt) => layers.forEach((l) => { l.textContent = txt; });
     const t0 = performance.now();
     const step = (t) => {
       const p = Math.min(Math.max((t - t0) / 900, 0), 1);
-      el.textContent = (target * (1 - Math.pow(1 - p, 3))).toLocaleString('vi-VN', fmtNum);
-      if (p < 1) requestAnimationFrame(step); else el.textContent = el.dataset.v;
+      show((target * (1 - Math.pow(1 - p, 3))).toLocaleString('vi-VN', fmtNum));
+      if (p < 1) requestAnimationFrame(step); else show(el.dataset.v);
     };
     requestAnimationFrame(step);
   }

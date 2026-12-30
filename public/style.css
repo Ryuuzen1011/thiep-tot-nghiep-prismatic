@@ -374,10 +374,13 @@ h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-style: italic; font-weight: 900
   mask-image: radial-gradient(circle, transparent 16%, #000 28%, transparent 62%); -webkit-mask-image: radial-gradient(circle, transparent 16%, #000 28%, transparent 62%);
   animation: spin 30s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
-.big-value { font-size: clamp(5rem, 28vw, 9.5rem); font-weight: 900; font-style: italic; line-height: 1; margin: 12px 0 0;
-  background: var(--holo); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: holo-slide 5s linear infinite;
-  filter: drop-shadow(4px 0 0 rgba(255,63,180,.9)) drop-shadow(-4px 0 0 rgba(127,233,255,.9)) drop-shadow(0 10px 24px rgba(20,10,58,.9)); }
+.big-value { font-size: clamp(5rem, 28vw, 9.5rem); font-weight: 900; font-style: italic; line-height: 1; margin: 12px 0 0; display: grid; justify-content: center; }
+/* hai lớp chồng nhau: <i> là viền hồng/cyan đứng yên, <b> là chữ hologram chạy màu. Tách lớp để chạy màu được cả trên
+   điện thoại mà không phải lọc bóng lại mỗi khung hình (gộp chung thì bóng che mất màu chuyển của chữ) */
+.big-value > * { grid-area: 1 / 1; font: inherit; padding: 0 .08em; }
+.big-value > i { color: #ff3fb4; text-shadow: 4px 0 0 #ff3fb4, -4px 0 0 #7fe9ff, 0 10px 24px rgba(20,10,58,.9); }
+.big-value > b { position: relative; background: var(--holo); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: holo-slide 4s linear infinite; }
 .slide .unit { font-size: 1.8rem; font-weight: 800; font-style: italic; color: #fff; text-shadow: 0 0 16px rgba(255,138,216,.9); }
 .slide p { font-size: 1.15rem; line-height: 1.5; padding: 12px 18px; }
 .unlock { display: inline-flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 18px 8px 8px; text-align: left;
@@ -585,10 +588,9 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 /* viền hologram & chữ hologram: giữ màu, thôi chạy */
 .lite .glass::before, .lite .lead::before, .lite .slide p::before, .lite .unlock::before, .lite .toast::before,
 .lite .countdown div::before, .lite .ticket-stub::before { animation: none; }
-.lite .holo-text, .lite .big-value, .lite .tag, .lite .logo-sub, .lite .led-wall, .lite .cb-plate { animation: none; }
+.lite .holo-text, .lite .tag, .lite .logo-sub, .lite .led-wall, .lite .cb-plate { animation: none; }
 .lite .tap-hint { animation: hint-bob 1.4s ease-in-out infinite; }
 .lite .holo-name { animation: holo-slide 4s linear infinite; filter: none; }
-.lite .big-value { filter: none; text-shadow: 3px 0 0 rgba(255,63,180,.85), -3px 0 0 rgba(127,233,255,.85); }
 /* vòng đèn sau con số: xoay một lớp có mask rất nặng trên điện thoại -> để đứng yên, chỉ nhấp nháy nhẹ */
 .lite .slide::before { animation: glint 2.4s ease-in-out infinite alternate; will-change: opacity; }
 /* filter trên nhân vật đang nhún = lọc lại mỗi khung hình -> thay bằng quầng sáng tĩnh phía sau */
@@ -703,13 +705,37 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 
 /* ---------- giảm tải cả trên máy tính ----------
    Viền hologram xoay (@property --a) và chữ số lớn chạy màu buộc trình duyệt tính lại + vẽ lại mỗi khung hình.
-   Giữ nguyên màu, chỉ cho viền xoay chậm hẳn khi rê chuột vào khung; chữ số lớn đứng màu. */
+   Giữ nguyên màu, chỉ cho viền xoay chậm hẳn khi rê chuột vào khung. Chữ số lớn vẫn chạy màu (lớp riêng, không filter). */
 .glass::before, .lead::before, .slide p::before, .unlock::before, .toast::before, .countdown div::before, .ticket-stub::before { animation: none; }
 .glass:hover::before, .lead:hover::before { animation: holo-spin 6s linear infinite; }
-.big-value, .led-wall { animation: none; }
-.big-value { background-position: 30% 0; }
+.led-wall { animation: none; }
 /* lớp chỉ đổi opacity theo nhịp: tách lớp riêng để GPU tự xử lý */
 .speaker::after, .stage-bg::after, .lightsticks i::after { will-change: opacity; }
+
+/* ---------- tăng fps ----------
+   Làm mờ, hoà trộn màu và lọc bóng trên phần tử chuyển động buộc card đồ hoạ trộn lại cả màn hình ở mỗi khung hình.
+   Thay bằng màu trong suốt / quầng sáng vẽ sẵn, nhìn gần như cũ. */
+.beams i { filter: none; mix-blend-mode: normal; opacity: .36; }
+.beams i:nth-child(3), .beams i:nth-child(4) { opacity: .26; }
+.lasers i, .par::after, .stage-bg::after, .led-wall::after, .spot { mix-blend-mode: normal; }
+.par::after { animation: none; }
+.par::before, .lightsticks i, .floor-front, .stage-floor .floor-top, .holo-name { filter: none; }
+.spot { filter: none; opacity: .7; }
+.fog i { filter: none; opacity: .42; }
+.reflections, .lite .reflections { left: 0; right: 0; top: 0; bottom: 0; mix-blend-mode: normal; animation: none; }
+.spectrum { filter: none; -webkit-mask-image: none; mask-image: none; }
+.led-wall::after { background: linear-gradient(180deg, transparent 35%, rgba(255,255,255,.2) 50%, transparent 65%); animation-name: led-sweep; }
+@keyframes led-sweep { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+.stage-floor { filter: none; }
+.stage-floor::before { content: ''; position: absolute; inset: -14px -10px -18px; z-index: -1; border-radius: 40px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,63,180,.5), transparent); }
+.mb-ball { filter: none; }
+.mirrorball::after { content: ''; position: absolute; left: 50%; bottom: 0; height: auto; width: 220%; aspect-ratio: 1; translate: -50% 28%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,255,255,.55) 30%, rgba(201,182,255,.4) 50%, transparent); opacity: calc(.6 + var(--kick, 0) * .4); }
+.ticket { filter: none; border-radius: 20px; box-shadow: 0 16px 34px rgba(10,2,40,.6); }
+.glass, .lead, .slide p, .unlock, .toast, .ticket-stub, .skip, .nav-back, .music-pill, .music-panel { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.glass, .lead, .slide p, .unlock, .toast, .music-pill, .music-panel { background-color: rgba(28,12,84,.9); }
+.ticket-stub { background: linear-gradient(180deg, #4a2a8a, #2a4a8a); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

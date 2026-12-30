@@ -46,8 +46,7 @@
 
   let last = 0, nextFw = 1500, nextNote = 600, lastBeatFw = 0, prevBeat = 0;
   function frame(t) {
-    const lite = window.Perf && Perf.lite;
-    if (lite && last && t - last < 31) { raf = requestAnimationFrame(frame); return; } // 30 khung hình/giây
+    if (last && t - last < (window.Perf ? Perf.gap : 12)) { raf = requestAnimationFrame(frame); return; } // nhịp vẽ chung, xem perf.js
     const dt = Math.min(64, t - (last || t)); last = t;
     const k = dt / 16.7;
     const sb = window.StageBeat || { beat: 0, live: false };

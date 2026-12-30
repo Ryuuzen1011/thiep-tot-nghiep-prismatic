@@ -70,7 +70,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 ### Hiệu ứng khác
 - Sân khấu nền: spotlight quét, laser, mảnh pha lê, confetti, quả cầu disco + đốm phản chiếu, khán giả blob cầm lightstick, spectrum hologram.
 - **Quả cầu disco 2D** (SVG trong `index.html`): **không xoay**; ô gương phẳng tím, vài ô loé trắng → cyan lần lượt, 4 ngôi sao lấp lánh, glow trắng-tím (mạnh hơn chút theo nhịp). Đốm phản chiếu khắp phòng **không quay**, chỉ lấp lánh tại chỗ.
-- Viền hologram trên các khung chỉ xoay khi rê chuột vào; con số lớn ở setlist và màn LED đứng màu (đỡ vẽ lại mỗi khung hình).
+- Viền hologram trên các khung chỉ xoay khi rê chuột vào; màn LED đứng màu. Con số lớn ở setlist chuyển màu liên tục (`.big-value b`).
 - Sân khấu mini màn mở đầu: giàn đèn 5 đèn chiếu, màn LED "LIVE", 2 loa, sàn LED, khói.
 - Pháo hoa + nốt nhạc (`stage-fx.js`). Con trỏ chuột (`cursor-fx.js`): vòng sáng, vệt sao, gợn sóng khi bấm; điện thoại chỉ có gợn sóng.
 
@@ -85,9 +85,10 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - Máy bật "giảm chuyển động" thì bỏ qua các hiệu ứng trên. Đã test giả lập, chưa test điện thoại thật.
 
 ### Hiệu năng / điện thoại (`perf.js`)
-- Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 4 giây**: nếu > 20% khung hình chậm (> 40ms) thì tự hạ đầy đủ → `.lite` → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
-- `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền; canvas 30 FPS. Ép chế độ: `?fx=full` hoặc `?fx=lite`.
-- Canvas spectrum và pháo hoa luôn vẽ ở độ phân giải 1x. Mochi 3D: điện thoại 30 FPS (độ phân giải 1,25x), máy yếu 24 FPS, máy tính 30 FPS khi không nhạc / không chạm.
+- Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 3 giây**: hai lần liền có > 30% khung hình chậm thì tự hạ đầy đủ → `.lite` 60 FPS → `.lite` 30 FPS → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
+- `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền. Mọi canvas và 3D dùng chung nhịp vẽ `Perf.gap` (tối đa 60–72 FPS). Ép chế độ: `?fx=full` hoặc `?fx=lite`.
+- Canvas spectrum và pháo hoa luôn vẽ ở độ phân giải 1x. Mochi 3D: điện thoại độ phân giải 1,25x.
+- Khối "tăng fps" cuối `style.css` bỏ blur / blend mode / drop-shadow trên phần tử chuyển động, thay bằng quầng sáng vẽ sẵn.
 - Ảnh 3D trong các ô lựa chọn ở hậu trường được **tạo dần từng ảnh** (có ô chờ nhấp nháy) thay vì tạo cùng lúc. Đếm ngược chỉ đổi chữ số, không dựng lại HTML mỗi giây.
 - Đã test giả lập 360×640, 390×844, 1280×820 (Edge, không GPU). Số FPS đo trong môi trường này dao động mạnh (7–43 FPS cùng một màn), không phản ánh đúng máy thật. **Chưa test điện thoại thật.**
 

@@ -15,7 +15,7 @@
   const ctx = cv.getContext('2d');
   let W = 0, H = 0;
   function resize() {
-    const dpr = window.Perf && Perf.lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1; // phủ cả màn hình: 1x là đủ cho các đốm sáng nhỏ, nhẹ hơn nhiều
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

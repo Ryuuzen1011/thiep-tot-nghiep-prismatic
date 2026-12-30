@@ -11,12 +11,13 @@
   const HOLO = ['#ff8ad8', '#c9b6ff', '#7fe9ff', '#b8ffdf', '#ffd36b'];
 
   // ---------- kích thước ----------
-  let W = 0, H = 0, N = 32;
+  let W = 0, H = 0, N = 32, fade = null;
   function resize() {
     const dpr = 1; // cột phổ mờ ở nền: độ phân giải 1x là đủ, nhẹ hơn nhiều
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fade = ctx.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.45, '#000');
     N = Math.max(14, Math.min(window.Perf && Perf.lite ? 18 : 44, Math.round(W / 30))); // số cột mỗi bên
   }
   resize();
@@ -196,6 +197,9 @@
         ctx.fillStyle = g;
       }
     }
+    // mờ dần lên trên (thay cho mask CSS, nhẹ hơn nhiều)
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -211,9 +215,11 @@
     driveSpeakers();
     window.StageBeat.kick = kick;
     const lite = window.Perf && Perf.lite;
-    if (lite && t - lastDraw < 31) return; // chế độ nhẹ: 30 khung hình/giây
+    if (lastDraw && t - lastDraw < (window.Perf ? Perf.gap : 12)) return; // nhịp vẽ chung, xem perf.js
+    // các hệ số làm mượt trong analyse() tính cho 60 khung/giây: lúc vẽ 30 khung thì chạy hai bước
+    const steps = lastDraw && t - lastDraw > 28 ? 2 : 1;
     lastDraw = t;
-    analyse(t);
+    for (let i = 0; i < steps; i++) analyse(t);
     draw();
     const b = Math.min(1, bass * 0.6 + beat * 0.5);
     Object.assign(window.StageBeat, { beat, bass: bassN, kick, mid, high, live: isLive, kicks });
