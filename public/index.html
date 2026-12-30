@@ -66,7 +66,7 @@
             <stop offset="0" stop-color="#ff8ad8"/><stop offset=".35" stop-color="#c9b6ff"/><stop offset=".65" stop-color="#7fe9ff"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs>
           <path d="M32 4 L60 52 H4 Z" fill="url(#pg)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M32 4 L38 52 H4 Z" fill="#fff" opacity=".35"/>
-        </svg></span>
+        </svg><span class="hint-pop prism-hint" data-hint="prism">‹ Kéo xoay ›</span></span>
         <div class="logo-text">
           <div class="logo-kicker">✦ lễ tốt nghiệp ✦</div>
           <div class="logo-title">PRISMATIC</div>
@@ -89,7 +89,8 @@
         <div id="intro-char" class="intro-char" data-mascot></div>
         <div class="stage-floor" aria-hidden="true"><div class="floor-top"></div><div class="floor-front"></div></div>
         <div class="fog" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="tap-hint" aria-hidden="true"><span class="th-hand">👆</span>Chạm vào mình thử xem!</div>
+        <div class="tap-hint" data-hint="mascot-tap" aria-hidden="true"><span class="th-hand">👆</span>Chạm vào mình thử xem!</div>
+        <div class="tap-hint" data-hint="mascot-turn" aria-hidden="true"><span class="th-hand">👉</span>Kéo ngang để xoay mình!</div>
       </div>
       <p class="lead"><b id="intro-name" class="holo-text holo-name"></b> gửi bạn một <span class="holo-text">vé VIP</span>.</p>
       <p class="muted">Xem setlist chặng đường của mình, vào hậu trường chọn outfit cho nhân vật, rồi check-in tham dự nhé.</p>
@@ -102,6 +103,7 @@
       <div class="bars" id="bars"></div>
       <button class="skip" id="btn-skip">Bỏ qua ›</button>
       <div class="slide" id="slide"></div>
+      <div class="hint" data-hint="story"><span>‹ Chạm trái: lùi</span><span>Chạm phải: tiếp ›</span></div>
       <div class="tap left" id="tap-prev" aria-label="Trước"></div>
       <div class="tap right" id="tap-next" aria-label="Tiếp"></div>
     </section>
@@ -109,6 +111,7 @@
     <!-- EVENT (vé) -->
     <section id="s-event" class="screen">
       <div class="ticket">
+        <span class="hint-pop ticket-hint" data-hint="ticket" aria-hidden="true">Rê chuột để nghiêng vé</span>
         <div class="ticket-main glass">
           <div class="tag">VÉ MỜI · VIP</div>
           <p class="muted">Trân trọng mời bạn đến dự</p>
@@ -141,11 +144,15 @@
           <div class="spot" aria-hidden="true"></div>
           <div id="lab-preview" class="preview" data-mascot></div>
           <div class="stage-floor small" aria-hidden="true"><div class="floor-top"></div><div class="floor-front"></div></div>
-          <div class="tap-hint small" aria-hidden="true"><span class="th-hand">👆</span>Chạm nhân vật để xem biểu cảm</div>
+          <div class="tap-hint small" data-hint="mascot-tap" aria-hidden="true"><span class="th-hand">👆</span>Chạm nhân vật để xem biểu cảm</div>
+          <div class="tap-hint small" data-hint="mascot-turn" aria-hidden="true"><span class="th-hand">👉</span>Kéo ngang để xoay nhân vật</div>
           <button class="btn ghost small" id="btn-random">🎲 Ngẫu nhiên</button>
+          <p class="hint-line" data-hint="random">↑ Bấm để Mochi tự phối đồ</p>
         </div>
         <div class="glass lab-panel">
+          <p class="hint-line" data-hint="tabs">↓ Chọn nhóm đồ muốn đổi</p>
           <div class="tabs" id="tabs" role="tablist"></div>
+          <p class="hint-line" data-hint="options">↓ Chạm vào một món để Mochi mặc thử</p>
           <div class="options" id="options"></div>
           <p class="muted small">Trait có ⭐ được mở khoá từ setlist ở phần trước.</p>
           <button class="btn primary big" id="btn-to-rsvp">Lên sân khấu, check-in →</button>
@@ -210,6 +217,7 @@
   </main>
 
   <button type="button" class="nav-back" id="btn-nav-back" hidden aria-label="Quay lại màn trước">‹ Quay lại</button>
+  <div class="hint-pop music-hint" data-hint="music">Bấm để chỉnh nhạc ↓</div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -227,6 +235,7 @@
   <script src="config.js?v=dev"></script>
   <script src="rsvp-client.js?v=dev"></script>
   <script src="character.js?v=dev"></script>
+  <script src="hints.js?v=dev"></script>
   <script src="app.js?v=dev"></script>
   <script src="music.js?v=dev"></script>
   <script src="mascot-fx.js?v=dev"></script>
@@ -235,6 +244,7 @@
   <script src="cursor-fx.js?v=dev"></script>
   <script src="prism.js?v=dev"></script>
   <script src="show-fx.js?v=dev"></script>
+  <script src="sfx.js?v=dev"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",

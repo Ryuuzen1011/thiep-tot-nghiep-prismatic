@@ -80,9 +80,15 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - **Vé mời** nghiêng theo chuột, có vệt hologram; điện thoại chỉ có vệt sáng lướt qua một lần.
 - **Pháo giấy** khi vừa check-in xong (không bắn khi khách chọn "không đến được").
 - Quả cầu disco đổi vị trí theo màn (`body[data-screen]`) để không đè chữ PRISMATIC, nút "Bỏ qua", bảng chọn hậu trường.
-- Thanh nhạc trên điện thoại (≤ 520px) thu thành nút tròn, chạm để mở bảng đầy đủ.
 - Sửa link thiệp trong Google Calendar (trước đây thiếu tên trang).
 - Máy bật "giảm chuyển động" thì bỏ qua các hiệu ứng trên. Đã test giả lập, chưa test điện thoại thật.
+
+### Thêm mới 31/12 (lần 4)
+- **Xoay Mochi**: kéo ngang (chuột / ngón tay) hoặc phím mũi tên để xoay 360 độ, thả ra còn đà, đứng yên 2,5 giây thì quay mặt lại (`enableTurn`, `turn` trong `mascot3d.js`).
+- **Âm thanh** (`sfx.js`): tự tổng hợp bằng Web Audio, không có file. Bảng `RULES` cuối file chọn tiếng cho từng nút; Mochi có giọng theo biểu cảm; mở vé có tiếng `prism`, loé ở 0,85 giây khớp `show-fx.js`. Âm lượng và tắt tiếng đi theo trình phát nhạc.
+- **Dòng hướng dẫn** (`hints.js`): mỗi phần tương tác có một dòng `data-hint`, chỉ mất khi khách thao tác lần đầu với đúng phần đó; trình duyệt nhớ lại (`cp_hints`). Xem lại từ đầu: thêm `?hints=reset` vào địa chỉ.
+- **"Xem lại setlist"** ở vé mời đưa về trang đầu có Mochi và nút "Mở vé".
+- **Thanh nhạc** chỉ còn spectrum mini (7 cột theo nhạc thật) và tên bài; bấm vào mới mở bảng phát/tạm dừng, tua, âm lượng.
 
 ### Hiệu năng / điện thoại (`perf.js`)
 - Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 3 giây**: hai lần liền có > 30% khung hình chậm thì tự hạ đầy đủ → `.lite` 60 FPS → `.lite` 30 FPS → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.

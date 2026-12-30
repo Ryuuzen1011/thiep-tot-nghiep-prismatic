@@ -431,13 +431,15 @@ class Viewer {
     host.innerHTML = '';
     host.appendChild(r.domElement);
     host.classList.add('is-3d');
+    document.documentElement.classList.add('has-3d');   // có bản 3D thì mới hiện dòng "kéo để xoay"
     host.removeAttribute('data-mascot');
     host.setAttribute('data-mascot3d', '');
     host.setAttribute('role', 'button'); host.setAttribute('tabindex', '0');
-    host.setAttribute('aria-label', 'Chạm vào nhân vật để xem biểu cảm');
+    host.setAttribute('aria-label', 'Chạm vào nhân vật để xem biểu cảm, kéo ngang hoặc dùng phím mũi tên trái phải để xoay');
     new ResizeObserver(() => this.resize()).observe(host);
-    host.addEventListener('click', (e) => { const b = host.getBoundingClientRect(); this.react(e.clientX ? e.clientX - b.left : b.width / 2, e.clientY ? e.clientY - b.top : b.height * 0.4); });
-    host.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); this.react(host.clientWidth / 2, host.clientHeight * 0.4); });
+    this.enableTurn(host);
+    host.addEventListener('click', (e) => { if (this.turned) { this.turned = false; return; } const b = host.getBoundingClientRect(); this.react(e.clientX ? e.clientX - b.left : b.width / 2, e.clientY ? e.clientY - b.top : b.height * 0.4); });
+    host.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (window.Hints) window.Hints.done('mascot-turn'); this.yawV = e.key === 'ArrowLeft' ? -3 : 3; this.yawIdle = 0; this.wake(); return; } if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); this.react(host.clientWidth / 2, host.clientHeight * 0.4); });
     const screen = host.closest('.screen');
     if (screen) new MutationObserver(() => this.wake()).observe(screen, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => this.wake());
@@ -445,6 +447,50 @@ class Viewer {
     addEventListener('perfchange', () => { r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.low ? 1 : 1.25)); this.resize(); });
     Viewer.all.push(this);
     this.resize();
+  }
+  // Kéo ngang (chuột / ngón tay) để xoay nhân vật 360 độ: thả ra còn đà, đứng yên một lúc thì quay mặt lại.
+  // Kéo dọc trên điện thoại vẫn là cuộn trang (touch-action: pan-y trong style.css).
+  enableTurn(host) {
+    this.yaw = 0; this.yawV = 0; this.yawIdle = 0; this.drag = null; this.turned = false;
+    host.addEventListener('pointerdown', (e) => {
+      if (e.button || !e.isPrimary) return;
+      this.turned = false;
+      this.drag = { id: e.pointerId, x: e.clientX, x0: e.clientX, t: e.timeStamp, on: false };
+      try { host.setPointerCapture(e.pointerId); } catch { /* con trỏ đã nhả */ }
+    });
+    host.addEventListener('pointermove', (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.on) {
+        if (Math.abs(e.clientX - d.x0) < 7) return;      // nhích nhẹ vẫn tính là chạm
+        d.on = true; d.x = e.clientX; d.t = e.timeStamp; this.yawV = 0; this.turned = true;
+        host.classList.add('turning');
+        if (window.Hints) window.Hints.done('mascot-turn');
+        if (window.SFX) window.SFX.play('grab');
+        return;
+      }
+      const a = (e.clientX - d.x) * 0.0125, dt = Math.max(e.timeStamp - d.t, 1) / 1000;
+      this.yaw += a;
+      this.yawV = THREE.MathUtils.clamp(this.yawV * 0.5 + (a / dt) * 0.5, -12, 12);
+      d.x = e.clientX; d.t = e.timeStamp; this.wake();
+    });
+    const drop = (e) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      if (e.timeStamp - d.t > 120) this.yawV = 0;          // giữ yên rồi mới thả: không có đà
+      this.drag = null; this.yawIdle = 0;
+      host.classList.remove('turning');
+      if (e.type === 'pointercancel') this.turned = false;  // trình duyệt chuyển sang cuộn trang: không có click theo sau
+    };
+    host.addEventListener('pointerup', drop); host.addEventListener('pointercancel', drop);
+  }
+  turn(dt) {
+    if (this.drag && this.drag.on) return;
+    this.yaw += this.yawV * dt; this.yawV *= Math.exp(-dt * 2.2);
+    if (Math.abs(this.yawV) > 0.15) { this.yawIdle = 0; return; }
+    this.yawIdle += dt;
+    const T = Math.PI * 2; this.yaw -= Math.round(this.yaw / T) * T;   // về theo đường ngắn nhất
+    if (this.yawIdle > 2.5) this.yaw *= Math.exp(-dt * 4);
   }
   resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
@@ -483,14 +529,15 @@ class Viewer {
     let r;
     if (this.taps.length >= 5 || t < this.dizzyUntil) { r = DIZZY; this.taps = []; this.dizzyUntil = t + 2.4; }
     else { r = this.order[this.oi++ % this.order.length]; if (this.oi % this.order.length === 0) shuffle(this.order); }
+    if (window.SFX) window.SFX.play('m:' + r.face);
+    this.yawV = 0; this.yawIdle = 9;                       // đang quay lưng mà được chạm thì quay mặt lại
     this.action = { move: reduce ? 'none' : r.move, t0: t, dur: DUR[r.move] || 0.8 };
     if (this.model) this.model.setFace(r.face);
     this.faceUntil = t + (r === DIZZY ? 2.4 : 1.7);
     if (!reduce) this.burst(r.fx, x, y);
     this.say(pick(r.say));
     if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
-    try { localStorage.setItem('cp_mascot_tapped', '1'); } catch {}
-    document.querySelectorAll('.tap-hint').forEach((h) => h.classList.add('done'));
+    if (window.Hints) window.Hints.done('mascot-tap');
     this.wake();
   }
   say(text) {
@@ -515,6 +562,7 @@ class Viewer {
   aim(cx, cy) {
     if (!this.visible()) return;
     const b = this.host.getBoundingClientRect(), s = this.state;
+    if (this.drag && this.drag.on) { s.tx = s.ty = 0; return; }   // đang xoay thì nhìn thẳng
     s.tx = THREE.MathUtils.clamp((cx - (b.left + b.width / 2)) / 320, -1, 1);
     s.ty = THREE.MathUtils.clamp((cy - (b.top + b.height * 0.35)) / 380, -1, 1);
     s.lastLook = now(); this.wake();
@@ -550,6 +598,7 @@ class Viewer {
         }
       }
     }
+    this.turn(dt); st.rotation.y += this.yaw;
     if (this.faceUntil && t > this.faceUntil) { this.faceUntil = 0; this.model && this.model.setFace(this.model.baseFace); }
     this.nextBlink -= dt;
     if (this.nextBlink <= 0) { this.blinkT = 0; this.nextBlink = 2.5 + Math.random() * 3; }

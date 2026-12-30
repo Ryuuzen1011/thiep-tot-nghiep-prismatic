@@ -5,7 +5,6 @@
   const C = window.Character;
   if (!C || !C.face) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KEY = 'cp_mascot_tapped';
 
   const REACTIONS = [
     { face: 'laugh', move: 'jump', fx: 'note', say: ['Hihi, nhột quá!', 'Chạm nữa đi!'] },
@@ -129,11 +128,8 @@
 
   // ---------- banner gợi ý ----------
   function markTapped() {
-    if (localStorage.getItem(KEY)) return;
-    try { localStorage.setItem(KEY, '1'); } catch {}
-    document.querySelectorAll('.tap-hint').forEach((h) => h.classList.add('done'));
+    if (window.Hints) window.Hints.done('mascot-tap');
   }
-  if (localStorage.getItem(KEY)) document.documentElement.classList.add('mascot-tapped');
 
   // ---------- sự kiện ----------
   function setupContainers() {

@@ -93,6 +93,7 @@
     get beatAnalyser() { return actx && actx.state === 'running' && (routed || trackId) ? beatAn : null; },
     // độ trễ từ lúc phân tích tới lúc tiếng ra loa (giây), để hiệu ứng khớp với tai nghe thấy
     get latency() { return actx ? (actx.outputLatency || 0) + (actx.baseLatency || 0) : 0; },
+    get level() { return audio.muted ? 0 : pref.vol; },   // sfx.js dùng chung âm lượng / tắt tiếng
     audible: () => !audio.paused && !audio.muted && pref.vol * fade > 0.01,
   };
   // Dùng setTimeout thay vì requestAnimationFrame: rAF bị dừng khi tab ẩn / màn hình khoá,
@@ -143,21 +144,18 @@
       </div>
     </div>
     <div class="music-pill">
-      <button type="button" class="mp-pill-play" aria-label="Phát nhạc">${ICON.play}</button>
-      <button type="button" class="mp-icon mp-mute mp-pill-mute" aria-label="Tắt tiếng">${ICON.volHi}</button>
-      <input type="range" class="mp-range mp-vol mp-pill-vol" min="0" max="100" step="1" aria-label="Âm lượng" />
       <button type="button" class="mp-pill-open" aria-label="Mở trình phát nhạc" aria-expanded="false" aria-controls="music-panel" title="${esc(M.title)} · ${esc(M.artist)}">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-label"></span>
+        <span class="eq mini-spec" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="music-label">${esc(M.title)}</span>
       </button>
     </div>`;
   document.body.append(root);
 
   const q = (s) => root.querySelector(s);
   const panel = q('.music-panel'), openBtn = q('.mp-pill-open');
-  const playBtns = [q('.mp-play'), q('.mp-pill-play')];
+  const playBtns = [q('.mp-play')];
   const seek = q('.mp-seek');
   const vols = [...root.querySelectorAll('.mp-vol')], muteBtns = [...root.querySelectorAll('.mp-mute')];
-  const curEl = q('[data-cur]'), durEl = q('[data-dur]'), volVal = q('.mp-vol-val'), label = q('.music-label');
+  const curEl = q('[data-cur]'), durEl = q('[data-dur]'), volVal = q('.mp-vol-val');
 
   const fmt = (s) => {
     if (!isFinite(s)) return '--:--';
@@ -173,8 +171,27 @@
       b.innerHTML = playing ? ICON.pause : ICON.play;
       b.setAttribute('aria-label', playing ? 'Tạm dừng nhạc' : 'Phát nhạc');
     }
-    label.textContent = playing ? M.title : (audio.currentTime > 0 ? 'Đã tạm dừng' : 'Bật nhạc');
+    if (playing) miniSpec();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  }
+
+  // Spectrum mini trên thanh nhạc: 7 cột theo đúng dải tần của bài hát, ~20 lần/giây.
+  // Chưa có bộ phân tích (vd. trình duyệt chặn) thì các cột nhún bằng animation CSS như trước.
+  const spec = q('.mini-spec'), bars = [...spec.children], bins = [2, 4, 8, 16, 32, 64, 120, 220];
+  let specId = 0, specData = null;
+  function miniSpec() {
+    clearTimeout(specId);
+    const an = !audio.paused && !document.hidden ? window.BGMusic.analyser : null;
+    spec.classList.toggle('live', !!an);
+    if (an) {
+      specData = specData && specData.length === an.frequencyBinCount ? specData : new Uint8Array(an.frequencyBinCount);
+      an.getByteFrequencyData(specData);
+      bars.forEach((b, i) => {
+        let m = 0; for (let k = bins[i]; k < bins[i + 1]; k++) m = Math.max(m, specData[k]);
+        b.style.transform = `scaleY(${Math.max(0.12, Math.pow(m / 255, 1.6)).toFixed(2)})`;
+      });
+    } else bars.forEach((b) => { b.style.transform = ''; });
+    if (!audio.paused) specId = setTimeout(miniSpec, an ? 50 : 400);
   }
 
   function renderVolume() {

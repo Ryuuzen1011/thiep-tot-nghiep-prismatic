@@ -115,8 +115,7 @@
       <p>${esc(s.text)}</p>
       ${s.badge ? `<div class="clear-badge" role="img" aria-label="${esc(s.badge)}"><div class="cb-plate">
         <span class="cb-check" aria-hidden="true">✔</span><span class="cb-text">${esc(s.badge)}</span></div></div>` : ''}
-      ${unlockHtml}
-      ${idx === 0 ? '<div class="hint">Chạm để tiếp tục ›</div>' : ''}`;
+      ${unlockHtml}`;
     $('#slide').style.animation = 'none'; void $('#slide').offsetWidth; $('#slide').style.animation = 'enter .45s';
     countUp($('#slide .big-value'));
     timer = setTimeout(next, DUR);
@@ -163,7 +162,7 @@
   $('#ev-address').textContent = CFG.address;
   $('#ev-map').href = CFG.mapUrl;
   $('#btn-to-lab').onclick = () => go('s-lab');
-  $('#btn-replay').onclick = () => { go('s-story'); startStory(); };
+  $('#btn-replay').onclick = () => go('s-intro'); // về trang đầu có Mochi, khách bấm "Mở vé" để xem lại setlist
   $('#btn-view-ticket').onclick = () => go('s-event');
 
   function tick() {

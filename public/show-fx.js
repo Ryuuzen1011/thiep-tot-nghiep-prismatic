@@ -22,6 +22,7 @@
     el.innerHTML = '<i class="of-rays"></i><i class="of-flash"></i>';
     document.body.append(el);
     if (window.Prism) window.Prism.burst();
+    if (window.SFX) window.SFX.play('prism');              // loé sáng ở 0,85 giây, khớp với setTimeout bên dưới
     setTimeout(() => { opening = false; done(); }, 850);   // đổi màn đúng lúc loé sáng nhất
     setTimeout(() => el.remove(), 1500);
   }
