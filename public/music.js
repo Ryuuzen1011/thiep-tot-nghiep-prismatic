@@ -146,7 +146,7 @@
       <button type="button" class="mp-pill-play" aria-label="Phát nhạc">${ICON.play}</button>
       <button type="button" class="mp-icon mp-mute mp-pill-mute" aria-label="Tắt tiếng">${ICON.volHi}</button>
       <input type="range" class="mp-range mp-vol mp-pill-vol" min="0" max="100" step="1" aria-label="Âm lượng" />
-      <button type="button" class="mp-pill-open" aria-expanded="false" aria-controls="music-panel" title="${esc(M.title)} · ${esc(M.artist)}">
+      <button type="button" class="mp-pill-open" aria-label="Mở trình phát nhạc" aria-expanded="false" aria-controls="music-panel" title="${esc(M.title)} · ${esc(M.artist)}">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="music-label"></span>
       </button>
     </div>`;

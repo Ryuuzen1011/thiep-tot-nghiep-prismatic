@@ -34,6 +34,7 @@
   function go(id, opts = {}) {
     if (id !== 's-story') clearTimeout(timer); // rời setlist thì dừng tự chuyển slide
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+    document.body.dataset.screen = id; // style.css dời quả cầu disco theo từng màn
     window.scrollTo(0, 0);
     $('#btn-nav-back').hidden = !BACKABLE.includes(id);
     if (opts.push !== false && history.state?.screen !== id) history.pushState({ screen: id }, '');
@@ -42,6 +43,7 @@
     if (id === 's-done') renderDone();
   }
   history.replaceState({ screen: 's-intro' }, '');
+  document.body.dataset.screen = 's-intro';
   window.addEventListener('popstate', (e) => {
     const id = e.state?.screen || 's-intro';
     if (id === 's-done' && !state.rsvp) return go('s-rsvp', { push: false });
@@ -72,7 +74,10 @@
   $('#intro-name').textContent = CFG.graduate;
   V().show($('#intro-char'), INTRO_LOOK, { intro: true });
   if (state.rsvp) $('#btn-review').classList.remove('hidden');
-  $('#btn-start').onclick = () => { go('s-story'); startStory(); };
+  $('#btn-start').onclick = () => {
+    const enter = () => { go('s-story'); startStory(); };
+    if (window.ShowFX) window.ShowFX.open(enter); else enter();
+  };
   $('#btn-review').onclick = () => go('s-done');
 
   // ---------- story ----------
@@ -267,6 +272,7 @@
       state.rsvp = { ...payload, id: data.id };
       save(LS.rsvp, state.rsvp);
       go('s-done');
+      if (attending !== 'no' && window.ShowFX) window.ShowFX.confetti();
     } catch (ex) {
       err.textContent = ex.message || 'Có lỗi xảy ra, thử lại nhé.';
     } finally {
@@ -300,7 +306,7 @@
       text: `Lễ tốt nghiệp của ${CFG.graduate} 🎓`,
       dates: `${fmt(eventDate)}/${fmt(end)}`,
       location: `${CFG.venue}, ${CFG.address}`,
-      details: `${studyInfo}\n${location.origin}`,
+      details: `${studyInfo}\n${location.href.split(/[?#]/)[0]}`,
     });
     return `https://calendar.google.com/calendar/render?${q}`;
   }

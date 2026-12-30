@@ -1,6 +1,6 @@
 # Tiến độ dự án: Thiệp mời lễ tốt nghiệp
 
-Cập nhật: 30/12/2026 (lần 2). Người tốt nghiệp: **Nguyễn Thế Minh Đức**, lớp AT19D, ngành An toàn thông tin, Học viện Kỹ thuật Mật mã.
+Cập nhật: 30/12/2026 (lần 3). Người tốt nghiệp: **Nguyễn Thế Minh Đức**, lớp AT19D, ngành An toàn thông tin, Học viện Kỹ thuật Mật mã.
 Buổi lễ (giờ tạm): 08:00, Thứ Năm 28/01/2027, số 141 Chiến Thắng, Tân Triều, Thanh Trì, Hà Nội.
 
 ## 1. Tổng quan
@@ -74,6 +74,16 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - Sân khấu mini màn mở đầu: giàn đèn 5 đèn chiếu, màn LED "LIVE", 2 loa, sàn LED, khói.
 - Pháo hoa + nốt nhạc (`stage-fx.js`). Con trỏ chuột (`cursor-fx.js`): vòng sáng, vệt sao, gợn sóng khi bấm; điện thoại chỉ có gợn sóng.
 
+### Thêm mới 30/12 (lần 3)
+- **Khối pha lê 3D** cạnh chữ PRISMATIC (`prism.js`): tự xoay ~7 giây/vòng, kéo ngang để xoay, thả ra còn đà.
+- **Mở vé** (`show-fx.js`): pha lê xoay nhanh, toả tia cầu vồng, loé sáng rồi chuyển màn.
+- **Vé mời** nghiêng theo chuột, có vệt hologram; điện thoại chỉ có vệt sáng lướt qua một lần.
+- **Pháo giấy** khi vừa check-in xong (không bắn khi khách chọn "không đến được").
+- Quả cầu disco đổi vị trí theo màn (`body[data-screen]`) để không đè chữ PRISMATIC, nút "Bỏ qua", bảng chọn hậu trường.
+- Thanh nhạc trên điện thoại (≤ 520px) thu thành nút tròn, chạm để mở bảng đầy đủ.
+- Sửa link thiệp trong Google Calendar (trước đây thiếu tên trang).
+- Máy bật "giảm chuyển động" thì bỏ qua các hiệu ứng trên. Đã test giả lập, chưa test điện thoại thật.
+
 ### Hiệu năng / điện thoại (`perf.js`)
 - Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 4 giây**: nếu > 20% khung hình chậm (> 40ms) thì tự hạ đầy đủ → `.lite` → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
 - `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền; canvas 30 FPS. Ép chế độ: `?fx=full` hoặc `?fx=lite`.
@@ -107,6 +117,8 @@ public/
 ├─ spectrum.js      phổ nhạc + bắt nhịp + loa
 ├─ stage-fx.js      pháo hoa, nốt nhạc
 ├─ cursor-fx.js     hiệu ứng con trỏ
+├─ prism.js         khối pha lê 3D cạnh logo
+├─ show-fx.js       hiệu ứng mở vé, vé nghiêng, pháo giấy
 ├─ rsvp-client.js   chọn nơi lưu đăng ký
 ├─ shared.css, style.css
 ├─ tools/beatmap.html               tạo bản đồ nhịp cho bài nhạc

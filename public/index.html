@@ -61,12 +61,12 @@
     <!-- INTRO -->
     <section id="s-intro" class="screen active">
       <div class="logo">
-        <svg class="prism" viewBox="0 0 64 56" aria-hidden="true">
+        <span class="prism-box" aria-hidden="true"><svg class="prism" viewBox="0 0 64 56" aria-hidden="true">
           <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#ff8ad8"/><stop offset=".35" stop-color="#c9b6ff"/><stop offset=".65" stop-color="#7fe9ff"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs>
           <path d="M32 4 L60 52 H4 Z" fill="url(#pg)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M32 4 L38 52 H4 Z" fill="#fff" opacity=".35"/>
-        </svg>
+        </svg></span>
         <div class="logo-text">
           <div class="logo-kicker">✦ lễ tốt nghiệp ✦</div>
           <div class="logo-title">PRISMATIC</div>
@@ -129,6 +129,7 @@
           <i class="barcode"></i>
           <span>ALL ACCESS</span>
         </div>
+        <div class="ticket-foil" aria-hidden="true"><i></i></div>
       </div>
     </section>
 
@@ -232,6 +233,8 @@
   <script src="spectrum.js?v=dev"></script>
   <script src="stage-fx.js?v=dev"></script>
   <script src="cursor-fx.js?v=dev"></script>
+  <script src="prism.js?v=dev"></script>
+  <script src="show-fx.js?v=dev"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
