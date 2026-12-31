@@ -415,8 +415,9 @@ const now = () => performance.now() / 1000;
 class Viewer {
   constructor(host) {
     this.host = host;
-    const r = this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !Perf.lite, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.lite ? 1.25 : 2));
+    const r = this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+    const sharp = () => Math.min(devicePixelRatio || 1, [2, 1.5, 1.25, 1][Perf.drops || 0]);   // nét hết cỡ, chỉ giảm khi đo thấy giật
+    r.setPixelRatio(sharp());
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.domElement.setAttribute('aria-hidden', 'true');
     this.scene = new THREE.Scene(); addLights(this.scene);
@@ -444,7 +445,7 @@ class Viewer {
     if (screen) new MutationObserver(() => this.wake()).observe(screen, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => this.wake());
     // perf.js hạ mức hiệu ứng khi máy bị giật -> giảm độ phân giải khung 3D
-    addEventListener('perfchange', () => { r.setPixelRatio(Math.min(devicePixelRatio || 1, Perf.low ? 1 : 1.25)); this.resize(); });
+    addEventListener('perfchange', () => { r.setPixelRatio(sharp()); this.resize(); });
     Viewer.all.push(this);
     this.resize();
   }

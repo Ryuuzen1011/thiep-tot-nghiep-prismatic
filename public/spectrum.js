@@ -18,10 +18,11 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fade = ctx.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.45, '#000');
-    N = Math.max(14, Math.min(window.Perf && Perf.lite ? 18 : 44, Math.round(W / 30))); // số cột mỗi bên
+    N = Math.max(14, Math.min(window.Perf && Perf.drops > 1 ? 18 : 44, Math.round(W / 30))); // số cột mỗi bên
   }
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('perfchange', resize);
 
   // ---------- nguồn âm thanh: analyser do music.js tạo (window.BGMusic) ----------
   const M = () => window.BGMusic;

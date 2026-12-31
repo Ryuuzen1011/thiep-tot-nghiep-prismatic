@@ -94,6 +94,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - **Màn chào** (`welcome.js`): "Sử dụng kèm tai nghe và mở trên web máy tính…", chờ khách chạm hoặc bấm phím rồi mới mờ dần vào trang chính.
 
 ### Hiệu năng / điện thoại (`perf.js`)
+- **Độ nét Mochi và số cột phổ nhạc** luôn hết cỡ trên mọi máy, chỉ giảm theo `Perf.drops` khi đo thấy giật (bắt đầu đo sau 4 giây). Cửa sổ hẹp trên máy tính không còn bị coi là máy yếu.
 - Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 3 giây**: hai lần liền có > 30% khung hình chậm thì tự hạ đầy đủ → `.lite` 60 FPS → `.lite` 30 FPS → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
 - `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền. Mọi canvas và 3D dùng chung nhịp vẽ `Perf.gap` (tối đa 60–72 FPS). Ép chế độ: `?fx=full` hoặc `?fx=lite`.
 - Canvas spectrum và pháo hoa luôn vẽ ở độ phân giải 1x. Mochi 3D: điện thoại độ phân giải 1,25x.
