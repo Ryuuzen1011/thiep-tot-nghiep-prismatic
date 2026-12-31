@@ -49,14 +49,14 @@ window.INVITE = {
     {
       kicker: 'Hành trình của mình',
       value: '4,5',
-      unit: 'năm',
+      unit: 'Năm',
       text: 'Đại học với 157 tín chỉ, từ năm 2022 đến ngày bảo vệ 19/12/2026. Đi học, nghỉ học và… suy nghĩ có nên đi học không.',
       unlock: 'outfit:hoodie',
     },
     {
       kicker: 'Chỉ số sinh tồn',
       value: '119',
-      unit: 'deadline',
+      unit: 'Deadline',
       text: 'Đã vượt qua. Những đêm thức đến 2-3h sáng đã được đền đáp.',
       unlock: 'face:sleepy',
     },
@@ -70,7 +70,7 @@ window.INVITE = {
     {
       kicker: 'Final boss',
       value: '1',
-      unit: 'Boss đồ án tốt nghiệp',
+      unit: 'Đồ án tốt nghiệp',
       text: 'Đã bị hạ gục ngày 19/12/2026. Chính thức phá đảo ải đại học!',
       badge: 'CLEAR',
       unlock: 'item:diploma',
@@ -78,7 +78,7 @@ window.INVITE = {
     {
       kicker: 'Phần thưởng',
       value: '∞',
-      unit: 'lời cảm ơn',
+      unit: 'Lời cảm ơn',
       text: 'Dành cho những người đã ở bên mình suốt chặng đường. Trong đó có bạn.',
       unlock: 'hat:grad',
     },
