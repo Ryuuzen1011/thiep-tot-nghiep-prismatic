@@ -1,8 +1,11 @@
-// Trình phát nhạc nền: nút nổi góc phải dưới + bảng điều khiển (phát/tạm dừng, tua, âm lượng, tắt tiếng).
+// Trình phát nhạc nền: nút nổi góc phải dưới + bảng điều khiển (phát/tạm dừng, tua, âm lượng, chọn bài).
 // Cấu hình trong config.js -> INVITE.music
 (function () {
   const M = window.INVITE && window.INVITE.music;
-  if (!M || !M.src) return;
+  if (!M) return;
+  // danh sách bài: mở trang thì phát ngẫu nhiên một bài, hết bài tự sang bài kế tiếp, khách vẫn chọn được (vẫn nhận kiểu cũ: ghi src, title… thẳng trong music)
+  const TRACKS = (Array.isArray(M.tracks) && M.tracks.length ? M.tracks : [M]).filter((t) => t && t.src);
+  if (!TRACKS.length) return;
 
   // ---------- trạng thái lưu lại ----------
   const KEY = 'cp_music';
@@ -14,9 +17,12 @@
   })();
   const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch {} };
 
+  let cur = Math.floor(Math.random() * TRACKS.length);                    // bài đang chọn
+  let loaded = cur;                                                       // bài đang nằm trong thẻ audio
+  const T = () => TRACKS[cur];
   const audio = new Audio();
-  audio.src = M.src;
-  audio.loop = true;
+  audio.src = T().src;
+  audio.loop = TRACKS.length === 1;                                       // nhiều bài thì chuyển bài ở sự kiện 'ended'
   audio.preload = 'metadata';
   audio.muted = pref.muted;
 
@@ -89,6 +95,7 @@
 
   window.BGMusic = {
     audio,
+    get track() { return TRACKS[loaded]; },   // spectrum.js lấy bản đồ nhịp của bài đang phát
     get analyser() { return actx && actx.state === 'running' && (routed || trackId) ? analyser : null; },
     get beatAnalyser() { return actx && actx.state === 'running' && (routed || trackId) ? beatAn : null; },
     // độ trễ từ lúc phân tích tới lúc tiếng ra loa (giây), để hiệu ứng khớp với tai nghe thấy
@@ -128,7 +135,7 @@
     <div class="music-panel" id="music-panel" role="region" aria-label="Trình phát nhạc" hidden>
       <div class="mp-head">
         <div class="mp-cover" aria-hidden="true"><span class="eq"><i></i><i></i><i></i><i></i></span></div>
-        <div class="mp-meta"><b>${esc(M.title)}</b><small>${esc(M.artist)}</small></div>
+        <div class="mp-meta"><b></b><small></small></div>
         <button type="button" class="mp-icon mp-close" aria-label="Thu gọn">${ICON.close}</button>
       </div>
       <div class="mp-seek-row">
@@ -142,10 +149,13 @@
         <input type="range" class="mp-range mp-vol" min="0" max="100" step="1" aria-label="Âm lượng" />
         <span class="mp-time mp-vol-val"></span>
       </div>
+      ${TRACKS.length > 1 ? `<div class="mp-list" role="group" aria-label="Chọn nhạc nền"><p>Chọn nhạc nền</p>${TRACKS.map((t, i) => `
+        <button type="button" class="mp-track" data-i="${i}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="mp-tmeta"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></button>`).join('')}
+      </div>` : ''}
     </div>
     <div class="music-pill">
-      <button type="button" class="mp-pill-open" aria-label="Mở trình phát nhạc" aria-expanded="false" aria-controls="music-panel" title="${esc(M.title)} · ${esc(M.artist)}">
-        <span class="eq mini-spec" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="music-label">${esc(M.title)}</span>
+      <button type="button" class="mp-pill-open" aria-label="Mở trình phát nhạc" aria-expanded="false" aria-controls="music-panel">
+        <span class="eq mini-spec" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="music-label"></span>
       </button>
     </div>`;
   document.body.append(root);
@@ -163,6 +173,15 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   const setFill = (el, p) => el.style.setProperty('--p', `${clamp(p, 0, 1) * 100}%`);
+
+  const trackBtns = [...root.querySelectorAll('.mp-track')];
+  function renderTrack() {
+    const t = T(), name = [t.title, t.artist].filter(Boolean).join(' · ');
+    q('.mp-meta b').textContent = t.title || ''; q('.mp-meta small').textContent = t.artist || '';
+    q('.music-label').textContent = t.title || ''; openBtn.title = name;
+    trackBtns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === cur)));
+    if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || '', artist: t.artist || '' });
+  }
 
   function renderPlay() {
     const playing = !audio.paused;
@@ -225,19 +244,39 @@
   }
 
   // ---------- điều khiển ----------
+  // đưa bài đang chọn vào thẻ audio (nếu chưa phải bài đó)
+  function loadTrack() {
+    if (loaded === cur) return;
+    loaded = cur;
+    audio.src = T().src;
+    dispatchEvent(new Event('bgmtrack'));
+  }
+  // đổi bài: bài cũ nhỏ dần rồi bài mới to dần. Bấm lại đúng bài đang chọn thì chỉ phát tiếp nếu đang dừng.
+  function choose(i) {
+    if (!TRACKS[i]) return;
+    const same = i === cur && loaded === cur;
+    cur = i; pref.on = true; savePref();
+    renderTrack();
+    if (same && !audio.paused) { fadeTo(1, 300); return; }
+    if (audio.paused) { loadTrack(); play(); }
+    else fadeTo(0, 250, () => {
+      loadTrack();
+      if (document.hidden) resumeOnShow = true; else play();
+    });
+  }
   async function play() {
     try {
       if (audio.paused) { fade = 0; applyVolume(); }
       await audio.play();
       fadeTo(1, 900);
     } catch (err) {
-      if (err.name !== 'NotAllowedError' && err.name !== 'AbortError') console.warn('[music] Không phát được', M.src, err);
+      if (err.name !== 'NotAllowedError' && err.name !== 'AbortError') console.warn('[music] Không phát được', T().src, err);
     }
     renderPlay();
   }
   function pause() {
     if (audio.paused) return;
-    fadeTo(0, 300, () => { audio.pause(); renderPlay(); });
+    fadeTo(0, 300, () => { audio.pause(); loadTrack(); renderPlay(); });
   }
   function toggle() {
     pref.on = audio.paused;
@@ -262,6 +301,7 @@
   }
 
   playBtns.forEach((b) => b.addEventListener('click', toggle));
+  trackBtns.forEach((b) => b.addEventListener('click', () => choose(+b.dataset.i)));
   openBtn.addEventListener('click', () => setOpen(panel.hidden));
   q('.mp-close').addEventListener('click', () => { setOpen(false); openBtn.focus(); });
   muteBtns.forEach((b) => b.addEventListener('click', toggleMute));
@@ -296,8 +336,16 @@
     toggleMute();
   });
 
-  audio.addEventListener('play', renderPlay);
+  const bad = new Set();
+  let started = false;                                   // đã từng được phép phát (sau thao tác đầu tiên)
+  audio.addEventListener('play', () => { started = true; renderPlay(); });
   audio.addEventListener('pause', renderPlay);
+  // hết bài: sang bài kế tiếp còn dùng được, tới cuối danh sách thì quay lại bài đầu
+  audio.addEventListener('ended', () => {
+    let i = cur;
+    do i = (i + 1) % TRACKS.length; while (bad.has(i) && i !== cur);
+    choose(i);
+  });
   audio.addEventListener('timeupdate', renderTime);
   audio.addEventListener('durationchange', renderTime);
   audio.addEventListener('loadedmetadata', renderTime);
@@ -305,8 +353,14 @@
   audio.addEventListener('playing', () => root.classList.remove('loading'));
   audio.addEventListener('canplay', () => root.classList.remove('loading'));
   audio.addEventListener('error', () => {
-    console.warn(`[music] Không tải được ${M.src}. Kiểm tra file mp3 trong public/assets/music/.`);
-    root.hidden = true;
+    console.warn(`[music] Không tải được ${TRACKS[loaded].src}. Kiểm tra file mp3 trong public/assets/music/.`);
+    // bài lỗi thì khoá lựa chọn đó và chuyển sang bài khác còn dùng được; hết bài mới ẩn trình phát
+    bad.add(loaded);
+    if (trackBtns[loaded]) trackBtns[loaded].disabled = true;
+    const next = TRACKS.findIndex((t, i) => !bad.has(i));
+    if (next < 0) { root.hidden = true; return; }
+    cur = next; renderTrack(); loadTrack();
+    if (started && pref.on) play();
   });
 
   // Trình duyệt chỉ cho phát nhạc sau thao tác đầu tiên của người dùng (vd. bấm "Mở Checkpoint").
@@ -338,7 +392,6 @@
 
   // Điều khiển từ màn hình khoá / phím media của bàn phím
   if ('mediaSession' in navigator) {
-    if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: M.title, artist: M.artist });
     const set = (a, fn) => { try { navigator.mediaSession.setActionHandler(a, fn); } catch {} };
     set('play', () => { pref.on = true; savePref(); play(); });
     set('pause', () => { pref.on = false; savePref(); pause(); });
@@ -346,6 +399,7 @@
   }
 
   applyVolume();
+  renderTrack();
   renderPlay();
   renderVolume();
   renderTime();

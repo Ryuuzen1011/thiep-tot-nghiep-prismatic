@@ -702,6 +702,19 @@ input:focus, textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px r
 .music-pill .mp-pill-open { height: 42px; gap: 10px; padding: 0 16px 0 14px !important; border-radius: 999px; }
 .music-pill .mp-pill-open:hover { background: rgba(255,255,255,.08) !important; }
 .mini-spec i { transition: transform .06s linear; }
+/* danh sách chọn nhạc nền trong bảng điều khiển */
+.mp-list { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18); display: grid; gap: 6px; max-height: 34vh; overflow-y: auto; }
+.mp-list p { margin: 0 0 2px; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.mp-list .mp-track { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 12px; text-align: left;
+  background: rgba(255,255,255,.06); border: 1px solid transparent; }
+.mp-list .mp-track:hover { background: rgba(255,255,255,.12); }
+.mp-list .mp-track[aria-pressed="true"] { border-color: var(--pink); background: rgba(255,138,216,.16); }
+.mp-list .mp-track:disabled { opacity: .4; cursor: not-allowed; }
+.mp-track .eq { flex: none; }
+.music.on .mp-track:not([aria-pressed="true"]) .eq i { background: var(--muted); animation: none; }
+.mp-tmeta { min-width: 0; display: flex; flex-direction: column; }
+.mp-tmeta b { font-size: .88rem; line-height: 1.25; }
+.mp-tmeta small { color: var(--muted); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .music.on .mini-spec.live i { animation: none; }
 .music.muted .mini-spec { opacity: .45; }
 @media (max-width: 520px) {

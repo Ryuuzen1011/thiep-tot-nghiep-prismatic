@@ -50,8 +50,9 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - Tuỳ chọn: `mascot3d.model` trong `config.js` = đường dẫn file `.glb` để thay Mochi ở **màn mở đầu** (hiện để trống).
 
 ### Nhạc nền (`music.js`)
+- **Chọn bài** trong bảng nhạc: danh sách ở `music.tracks` (`config.js`), mở trang phát ngẫu nhiên một bài, hết bài tự chuyển sang bài kế tiếp (lặp vòng), khách chọn bài bất cứ lúc nào. Đang có Stars Converge và Slow Groovin' (`slow-groovin.mp3`, 2:55, 89,5 BPM); mỗi bài một bản đồ nhịp.
 - Bài **Stars Converge (2026 Convergence Fest Theme)**. File `public/assets/music/stars-converge.mp3` (3,05 MB, 3:08).
-- Tự phát ở lần bấm đầu, lặp lại, tạm dừng khi chuyển tab. Thanh nhạc: phát/tạm dừng, tắt tiếng, thanh âm lượng ngay trên thanh; bảng mở rộng có tua. Phím **M** tắt tiếng; Media Session; nhớ âm lượng.
+- Tự phát ở lần bấm đầu, tạm dừng khi chuyển tab. Thanh nhạc: phát/tạm dừng, tắt tiếng, thanh âm lượng ngay trên thanh; bảng mở rộng có tua. Phím **M** tắt tiếng; Media Session; nhớ âm lượng.
 - Web Audio gom một chỗ: Chrome/Edge phân tích qua `captureStream`; Safari/Firefox qua GainNode (chỉnh âm lượng được trên iPhone).
 - Có 2 analyser: `analyser` (mượt, để vẽ spectrum) và `beatAnalyser` (không làm mượt, để bắt nhịp). `BGMusic.latency` = độ trễ ra loa.
 
@@ -65,7 +66,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - Theo **bass**: ánh sàn, vòng đèn sau con số. **Mid**: lightstick sáng, nốt nhạc bay dày hơn. **High**: laser, đốm phản chiếu disco.
 - Biến nhịp chỉ cập nhật ~20 lần/giây (điện thoại ~11) và chỉ trên khối đang hiện, để đỡ tính lại style.
 - **Đèn spotlight lớn ở nền KHÔNG đồng bộ nhạc** (chiếu đều, đỡ chói).
-- Đổi bài nhạc: chạy `npm run dev`, mở `/tools/beatmap.html?src=../assets/music/ten-bai.mp3`, đợi xong, lưu kết quả thành `ten-bai.beats.json` cạnh file nhạc, rồi sửa `music.beats` trong `config.js`.
+- Đổi bài nhạc: chạy `npm run dev`, mở `/tools/beatmap.html?src=../assets/music/ten-bai.mp3`, đợi xong, lưu kết quả thành `ten-bai.beats.json` cạnh file nhạc, rồi thêm một khối vào `music.tracks` trong `config.js`.
 
 ### Hiệu ứng khác
 - Sân khấu nền: spotlight quét, laser, mảnh pha lê, confetti, quả cầu disco + đốm phản chiếu, khán giả blob cầm lightstick, spectrum hologram.

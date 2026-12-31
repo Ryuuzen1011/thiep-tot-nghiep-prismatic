@@ -34,11 +34,23 @@ window.INVITE = {
   // Nhạc nền. Đặt file mp3 vào public/assets/music/ (xem README trong thư mục đó).
   // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
   music: {
-    src: 'assets/music/stars-converge.mp3',
-    beats: 'assets/music/stars-converge.beats.json', // bản đồ nhịp trống cho hiệu ứng (tools/beatmap.html)
-    title: 'Stars Converge',
-    artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
     volume: 0.45, // 0 → 1
+    // Khách chọn bài trong bảng nhạc; mở trang phát ngẫu nhiên, hết bài tự sang bài sau. Thêm bài: chép một khối { ... } và sửa.
+    // beats: bản đồ nhịp trống cho hiệu ứng (tạo bằng tools/beatmap.html), bỏ trống thì web tự nghe nhịp.
+    tracks: [
+      {
+        src: 'assets/music/stars-converge.mp3',
+        beats: 'assets/music/stars-converge.beats.json',
+        title: 'Stars Converge',
+        artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
+      },
+      {
+        src: 'assets/music/slow-groovin.mp3',
+        beats: 'assets/music/slow-groovin.beats.json',
+        title: 'Slow Groovin\'',
+        artist: 'Disconauts · Teamfight Tactics',
+      },
+    ],
   },
 
   // Các "stat" hiện ra trong setlist. Mỗi stat mở khoá 1 trait cho nhân vật.

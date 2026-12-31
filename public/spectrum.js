@@ -1,4 +1,4 @@
-// Spectrum nhạc ở đáy sân khấu: các cột hologram đối xứng mọc lên sau hàng khán giả, nhảy theo Stars Converge.
+// Spectrum nhạc ở đáy sân khấu: các cột hologram đối xứng mọc lên sau hàng khán giả, nhảy theo bài nhạc nền đang phát.
 // Đồng thời đặt biến CSS --beat (0 → 1) theo tiếng bass để đèn sân khấu nháy theo nhịp.
 //
 // Lấy âm thanh từ thẻ audio của music.js (window.BGMusic.audio), theo cách an toàn nhất cho từng trình duyệt:
@@ -85,13 +85,21 @@
   // ---------- bản đồ nhịp dựng sẵn (assets/music/*.beats.json, tạo bằng tools/beatmap.html) ----------
   // Có bản đồ: nhịp lấy theo vị trí phát của bài (audio.currentTime) nên khớp tuyệt đối, kể cả khi tua / lặp lại.
   let map = null, bi = 0, lastPos = -1, ctLast = -1, ctAt = 0;
-  const beatsUrl = window.INVITE && INVITE.music && INVITE.music.beats;
-  if (beatsUrl) fetch(beatsUrl).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (!j || !j.beats) return;
+  // Mỗi bài một bản đồ; đổi bài (sự kiện 'bgmtrack' từ music.js) thì nạp bản đồ của bài đó, bài không có bản đồ thì tự nghe nhịp.
+  let mapUrl = '';
+  function loadMap() {
+    const url = (window.BGMusic && BGMusic.track && BGMusic.track.beats) || '';
+    map = null; bi = 0; lastPos = -1; ctLast = -1; mapUrl = url;
+    if (!url) return;
+    fetch(url).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j || !j.beats || url !== mapUrl) return;
     const env = new Uint8Array(j.env.length / 2);
     for (let i = 0; i < env.length; i++) env[i] = +j.env.substr(i * 2, 2);
     map = { beats: j.beats, strength: j.strength, env, rate: j.envRate || 50 };
-  }).catch(() => {});
+    }).catch(() => {});
+  }
+  loadMap();
+  addEventListener('bgmtrack', loadMap);
   // vị trí đang nghe thấy (giây): currentTime nội suy giữa các lần cập nhật, trừ độ trễ ra loa
   function heardPos(audio, lat) {
     const now = performance.now(), ct = audio.currentTime;
