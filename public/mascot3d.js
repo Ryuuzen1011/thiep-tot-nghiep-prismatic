@@ -448,7 +448,7 @@ class Viewer {
     Viewer.all.push(this);
     this.resize();
   }
-  // Kéo ngang (chuột / ngón tay) để xoay nhân vật 360 độ: thả ra còn đà, đứng yên một lúc thì quay mặt lại.
+  // Kéo ngang (chuột / ngón tay) để xoay nhân vật 360 độ: thả ra còn đà một chút rồi tự quay về hướng ban đầu.
   // Kéo dọc trên điện thoại vẫn là cuộn trang (touch-action: pan-y trong style.css).
   enableTurn(host) {
     this.yaw = 0; this.yawV = 0; this.yawIdle = 0; this.drag = null; this.turned = false;
@@ -486,11 +486,11 @@ class Viewer {
   }
   turn(dt) {
     if (this.drag && this.drag.on) return;
-    this.yaw += this.yawV * dt; this.yawV *= Math.exp(-dt * 2.2);
-    if (Math.abs(this.yawV) > 0.15) { this.yawIdle = 0; return; }
+    this.yaw += this.yawV * dt; this.yawV *= Math.exp(-dt * 3);
+    if (Math.abs(this.yawV) > 0.6) { this.yawIdle = 0; return; }
     this.yawIdle += dt;
     const T = Math.PI * 2; this.yaw -= Math.round(this.yaw / T) * T;   // về theo đường ngắn nhất
-    if (this.yawIdle > 2.5) this.yaw *= Math.exp(-dt * 4);
+    if (this.yawIdle > 0.6) { this.yawV = 0; this.yaw *= Math.exp(-dt * 5 * Math.min(1, (this.yawIdle - 0.6) / 0.5)); }   // dừng 0,6 giây rồi quay về, nhanh dần cho êm
   }
   resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;

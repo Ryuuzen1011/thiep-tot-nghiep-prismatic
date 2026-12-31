@@ -84,7 +84,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 - Máy bật "giảm chuyển động" thì bỏ qua các hiệu ứng trên. Đã test giả lập, chưa test điện thoại thật.
 
 ### Thêm mới 31/12 (lần 4)
-- **Xoay Mochi**: kéo ngang (chuột / ngón tay) hoặc phím mũi tên để xoay 360 độ, thả ra còn đà, đứng yên 2,5 giây thì quay mặt lại (`enableTurn`, `turn` trong `mascot3d.js`).
+- **Xoay Mochi**: kéo ngang (chuột / ngón tay) hoặc phím mũi tên để xoay 360 độ, thả ra còn đà một chút, dừng 0,6 giây rồi tự quay về hướng ban đầu (`enableTurn`, `turn` trong `mascot3d.js`).
 - **Âm thanh** (`sfx.js`): tự tổng hợp bằng Web Audio, không có file. Bảng `RULES` cuối file chọn tiếng cho từng nút; Mochi có giọng theo biểu cảm; mở vé có tiếng `prism`, loé ở 0,85 giây khớp `show-fx.js`. Âm lượng và tắt tiếng đi theo trình phát nhạc.
 - **Dòng hướng dẫn** (`hints.js`): mỗi phần tương tác có một dòng `data-hint`, chỉ mất khi khách thao tác lần đầu với đúng phần đó. Mỗi lần mở hoặc tải lại thiệp thì hiện lại từ đầu.
 - **"Xem lại setlist"** ở vé mời đưa về trang đầu có Mochi và nút "Mở vé".
