@@ -439,13 +439,14 @@ class Viewer {
     host.setAttribute('aria-label', 'Chạm vào nhân vật để xem biểu cảm, kéo ngang hoặc dùng phím mũi tên trái phải để xoay');
     new ResizeObserver(() => this.resize()).observe(host);
     this.enableTurn(host);
-    host.addEventListener('click', (e) => { if (this.turned) { this.turned = false; return; } const b = host.getBoundingClientRect(); this.react(e.clientX ? e.clientX - b.left : b.width / 2, e.clientY ? e.clientY - b.top : b.height * 0.4); });
+    host.addEventListener('click', (e) => { if (this.turned) { this.turned = false; return; } const b = host.getBoundingClientRect(), z = host.currentCSSZoom || 1; this.react((e.clientX ? e.clientX - b.left : b.width / 2) / z, (e.clientY ? e.clientY - b.top : b.height * 0.4) / z); });
     host.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (window.Hints) window.Hints.done('mascot-turn'); this.yawV = e.key === 'ArrowLeft' ? -3 : 3; this.yawIdle = 0; this.wake(); return; } if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); this.react(host.clientWidth / 2, host.clientHeight * 0.4); });
     const screen = host.closest('.screen');
     if (screen) new MutationObserver(() => this.wake()).observe(screen, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => this.wake());
     // perf.js hạ mức hiệu ứng khi máy bị giật -> giảm độ phân giải khung 3D
     addEventListener('perfchange', () => { r.setPixelRatio(sharp()); this.resize(); });
+    addEventListener('fitchange', () => this.resize());
     Viewer.all.push(this);
     this.resize();
   }
@@ -494,7 +495,7 @@ class Viewer {
     if (this.yawIdle > 0.6) { this.yawV = 0; this.yaw *= Math.exp(-dt * 5 * Math.min(1, (this.yawIdle - 0.6) / 0.5)); }   // dừng 0,6 giây rồi quay về, nhanh dần cho êm
   }
   resize() {
-    const w = this.host.clientWidth, h = this.host.clientHeight;
+    const z = this.host.currentCSSZoom || window.FitZoom || 1, w = Math.round(this.host.clientWidth * z), h = Math.round(this.host.clientHeight * z); // fit.js phóng màn hình: vẽ đúng số điểm ảnh thật
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();

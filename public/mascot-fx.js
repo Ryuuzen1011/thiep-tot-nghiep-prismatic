@@ -146,10 +146,10 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-mascot]');
     if (!el) return;
-    const r = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect(), z = el.currentCSSZoom || 1;
     const x = e.clientX ? e.clientX - r.left : r.width / 2;
     const y = e.clientY ? e.clientY - r.top : r.height * 0.4;
-    react(el, x, y);
+    react(el, x / z, y / z);
   });
   document.addEventListener('keydown', (e) => {
     const el = e.target.closest && e.target.closest('[data-mascot]');

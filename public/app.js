@@ -108,14 +108,15 @@
       unlockHtml = `<div class="unlock"><div class="mini">${preview}</div><div>
         <small>${fresh ? 'TRAIT MỚI ĐƯỢC MỞ KHOÁ' : 'ĐÃ MỞ KHOÁ'}</small><b>⭐ ${traitLabel(s.unlock)}</b></div></div>`;
     }
-    $('#slide').innerHTML = `
+    // hai nhóm: con số | lời kể. Xếp dọc bình thường, điện thoại cầm ngang thì nằm cạnh nhau (style.css)
+    $('#slide').innerHTML = `<div class="sl-num">
       <div class="kicker">${esc(s.kicker)}</div>
       <div class="big-value" data-v="${esc(s.value)}"><i aria-hidden="true">${esc(s.value)}</i><b>${esc(s.value)}</b></div>
-      <div class="unit">${esc(s.unit)}</div>
+      <div class="unit">${esc(s.unit)}</div></div><div class="sl-txt">
       <p>${esc(s.text)}</p>
       ${s.badge ? `<div class="clear-badge" role="img" aria-label="${esc(s.badge)}"><div class="cb-plate">
         <span class="cb-check" aria-hidden="true">✔</span><span class="cb-text">${esc(s.badge)}</span></div></div>` : ''}
-      ${unlockHtml}`;
+      ${unlockHtml}</div>`;
     $('#slide').style.animation = 'none'; void $('#slide').offsetWidth; $('#slide').style.animation = 'enter .45s';
     countUp($('#slide .big-value'));
     timer = setTimeout(next, DUR);

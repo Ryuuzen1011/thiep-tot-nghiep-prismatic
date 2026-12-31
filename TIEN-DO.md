@@ -95,6 +95,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 
 ### Hiệu năng / điện thoại (`perf.js`)
 - **Độ nét Mochi và số cột phổ nhạc** luôn hết cỡ trên mọi máy, chỉ giảm theo `Perf.drops` khi đo thấy giật (bắt đầu đo sau 4 giây). Cửa sổ hẹp trên máy tính không còn bị coi là máy yếu.
+- **Tự cân tỉ lệ theo màn hình** (`fit.js` + khối cuối `style.css`): màn mở đầu và setlist được đo rồi phóng / thu cho vừa đúng một màn hình; các màn còn lại phóng to trên tablet và cuộn được. Điện thoại cầm ngang có bố cục hai cột. Trên điện thoại, nút nhạc ở vé / hậu trường / check-in / thẻ pass nằm góc trên và ẩn khi cuộn xuống. Máy tính giữ nguyên như cũ.
 - Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 3 giây**: hai lần liền có > 30% khung hình chậm thì tự hạ đầy đủ → `.lite` 60 FPS → `.lite` 30 FPS → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.
 - `.lite`: bỏ kính mờ, blend mode, filter trên phần tử động, animation nền. Mọi canvas và 3D dùng chung nhịp vẽ `Perf.gap` (tối đa 60–72 FPS). Ép chế độ: `?fx=full` hoặc `?fx=lite`.
 - Canvas spectrum và pháo hoa luôn vẽ ở độ phân giải 1x. Mochi 3D: điện thoại độ phân giải 1,25x.
@@ -125,6 +126,7 @@ public/
 ├─ mascot3d.js      Mochi 3D + viewer + ảnh tĩnh
 ├─ mascot-fx.js     tương tác nhân vật 2D (dự phòng)
 ├─ music.js         trình phát + Web Audio
+├─ fit.js           tự cân tỉ lệ theo màn hình (điện thoại, tablet, xoay ngang)
 ├─ spectrum.js      phổ nhạc + bắt nhịp + loa
 ├─ stage-fx.js      pháo hoa, nốt nhạc
 ├─ cursor-fx.js     hiệu ứng con trỏ
