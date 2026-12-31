@@ -424,7 +424,7 @@ class Viewer {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: textures().shadow, transparent: true, depthWrite: false }));
     sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; this.scene.add(sh); this.shadow = sh;
     this.stage = new THREE.Group(); this.scene.add(this.stage);
-    this.state = { lookX: 0, lookY: 0, tx: 0, ty: 0, lastLook: 0, blink: 1, wave: 0, beat: 0 };
+    this.state = { lookX: 0, lookY: 0, tx: 0, ty: 0, nextLook: 0, blink: 1, wave: 0, beat: 0 };
     this.order = shuffle(REACT.slice()); this.oi = 0; this.taps = []; this.dizzyUntil = 0; this.faceUntil = 0;
     this.nextBlink = 2; this.blinkT = -1; this.lastT = 0; this.raf = 0;
 
@@ -565,7 +565,7 @@ class Viewer {
     if (this.drag && this.drag.on) { s.tx = s.ty = 0; return; }   // đang xoay thì nhìn thẳng
     s.tx = THREE.MathUtils.clamp((cx - (b.left + b.width / 2)) / 320, -1, 1);
     s.ty = THREE.MathUtils.clamp((cy - (b.top + b.height * 0.35)) / 380, -1, 1);
-    s.lastLook = now(); this.wake();
+    s.nextLook = now() + 1.5; this.wake();                       // hết theo chuột / ngón tay 1,5 giây thì tự ngó tiếp
   }
   visible() { return !document.hidden && this.host.isConnected && this.host.offsetParent !== null; }
   wake() { if (!this.raf && this.visible()) { this.lastT = 0; this.raf = requestAnimationFrame((ts) => this.frame(ts)); } }
@@ -579,7 +579,11 @@ class Viewer {
     const s = this.state, st = this.stage;
     const sb = window.StageBeat || {};
     s.beat = sb.live ? Math.max(sb.kick || 0, (s.beat || 0) - dt * 4) : 0; // nhún theo từng nhịp trống
-    if (t - s.lastLook > 4 && Math.random() < 0.004) { s.tx = (Math.random() - 0.5) * 1.2; s.ty = (Math.random() - 0.5) * 0.6; s.lastLook = t - 2.5; }
+    if (t > s.nextLook) {                                          // tự ngó quanh: 0,8–2 giây đổi hướng một lần
+      if (s.tx && Math.random() < 0.3) s.tx = s.ty = 0;           // thỉnh thoảng nhìn thẳng vào khách, không hai lần liền
+      else { const side = s.tx > 0 ? -1 : s.tx < 0 ? 1 : Math.random() < 0.5 ? -1 : 1; s.tx = side * (0.25 + Math.random() * 0.55); s.ty = (Math.random() - 0.5) * 0.7; }
+      s.nextLook = t + 0.8 + Math.random() * 1.2;
+    }
     s.lookX += (s.tx - s.lookX) * Math.min(1, dt * 6); s.lookY += (s.ty - s.lookY) * Math.min(1, dt * 6);
     st.position.set(0, 0, 0); st.rotation.set(0, 0, 0); st.scale.set(1 + s.beat * 0.05, 1 - s.beat * 0.07, 1 + s.beat * 0.05); s.wave = 0;
     const a = this.action;

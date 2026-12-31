@@ -18,6 +18,16 @@
   <link rel="stylesheet" href="style.css?v=dev" />
 </head>
 <body>
+  <!-- Màn chào: khách chạm hoặc bấm phím thì mờ dần vào trang chính (welcome.js) -->
+  <div class="welcome" id="welcome" role="button" tabindex="0">
+    <div class="wl-icons" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><path d="M10 40v-6a22 22 0 0 1 44 0v6"/><rect x="6" y="36" width="12" height="18" rx="5"/><rect x="46" y="36" width="12" height="18" rx="5"/></svg>
+      <span>+</span>
+      <svg viewBox="0 0 64 64"><rect x="12" y="13" width="40" height="28" rx="4"/><path d="M5 50h54l-4-7H9z"/></svg>
+    </div>
+    <p class="wl-text">Sử dụng kèm <b>tai nghe</b> và mở trên <b>web máy tính</b><br />để có trải nghiệm tốt nhất</p>
+    <p class="wl-start">Chạm vào màn hình để bắt đầu</p>
+  </div>
   <!-- Sân khấu: quả cầu disco, đèn quét, mảnh lăng kính, pháo hoa, confetti, khán giả cầm lightstick -->
   <div class="stage-bg" aria-hidden="true">
     <div class="dome"></div>
@@ -112,6 +122,7 @@
     <section id="s-event" class="screen">
       <div class="ticket">
         <span class="hint-pop ticket-hint" data-hint="ticket" aria-hidden="true">Rê chuột để nghiêng vé</span>
+        <span class="hint-pop gyro-hint" data-hint="ticket-gyro" aria-hidden="true"></span>
         <div class="ticket-main glass">
           <div class="tag">VÉ MỜI · VIP</div>
           <p class="muted">Trân trọng mời bạn đến dự</p>
@@ -235,6 +246,7 @@
   <script src="config.js?v=dev"></script>
   <script src="rsvp-client.js?v=dev"></script>
   <script src="character.js?v=dev"></script>
+  <script src="welcome.js?v=dev"></script>
   <script src="hints.js?v=dev"></script>
   <script src="app.js?v=dev"></script>
   <script src="music.js?v=dev"></script>

@@ -77,7 +77,7 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 ### Thêm mới 30/12 (lần 3)
 - **Khối pha lê 3D** cạnh chữ PRISMATIC (`prism.js`): tự xoay ~7 giây/vòng, kéo ngang để xoay, thả ra còn đà.
 - **Mở vé** (`show-fx.js`): pha lê xoay nhanh, toả tia cầu vồng, loé sáng rồi chuyển màn.
-- **Vé mời** nghiêng theo chuột, có vệt hologram; điện thoại chỉ có vệt sáng lướt qua một lần.
+- **Vé mời** nghiêng theo chuột, có vệt hologram. Điện thoại: nghiêng theo cảm biến của máy (`show-fx.js`, cần https; iPhone phải chạm vào vé để cho phép); không có hoặc không cho phép thì kéo ngón tay trên vé.
 - **Pháo giấy** khi vừa check-in xong (không bắn khi khách chọn "không đến được").
 - Quả cầu disco đổi vị trí theo màn (`body[data-screen]`) để không đè chữ PRISMATIC, nút "Bỏ qua", bảng chọn hậu trường.
 - Sửa link thiệp trong Google Calendar (trước đây thiếu tên trang).
@@ -86,9 +86,11 @@ Quay lại được ở mọi màn: nút "‹ Quay lại", nút Back/vuốt củ
 ### Thêm mới 31/12 (lần 4)
 - **Xoay Mochi**: kéo ngang (chuột / ngón tay) hoặc phím mũi tên để xoay 360 độ, thả ra còn đà, đứng yên 2,5 giây thì quay mặt lại (`enableTurn`, `turn` trong `mascot3d.js`).
 - **Âm thanh** (`sfx.js`): tự tổng hợp bằng Web Audio, không có file. Bảng `RULES` cuối file chọn tiếng cho từng nút; Mochi có giọng theo biểu cảm; mở vé có tiếng `prism`, loé ở 0,85 giây khớp `show-fx.js`. Âm lượng và tắt tiếng đi theo trình phát nhạc.
-- **Dòng hướng dẫn** (`hints.js`): mỗi phần tương tác có một dòng `data-hint`, chỉ mất khi khách thao tác lần đầu với đúng phần đó; trình duyệt nhớ lại (`cp_hints`). Xem lại từ đầu: thêm `?hints=reset` vào địa chỉ.
+- **Dòng hướng dẫn** (`hints.js`): mỗi phần tương tác có một dòng `data-hint`, chỉ mất khi khách thao tác lần đầu với đúng phần đó. Mỗi lần mở hoặc tải lại thiệp thì hiện lại từ đầu.
 - **"Xem lại setlist"** ở vé mời đưa về trang đầu có Mochi và nút "Mở vé".
+- **Mochi tự ngó quanh** 0,8–2 giây một lần (`nextLook` trong `mascot3d.js`).
 - **Thanh nhạc** chỉ còn spectrum mini (7 cột theo nhạc thật) và tên bài; bấm vào mới mở bảng phát/tạm dừng, tua, âm lượng.
+- **Màn chào** (`welcome.js`): "Sử dụng kèm tai nghe và mở trên web máy tính…", chờ khách chạm hoặc bấm phím rồi mới mờ dần vào trang chính.
 
 ### Hiệu năng / điện thoại (`perf.js`)
 - Bật class `.lite` cho điện thoại/máy yếu. **Đo liên tục mỗi 3 giây**: hai lần liền có > 30% khung hình chậm thì tự hạ đầy đủ → `.lite` 60 FPS → `.lite` 30 FPS → `.low` (không tự nâng lại), phát sự kiện `perfchange` để 3D giảm độ phân giải.

@@ -1,6 +1,6 @@
 // Ba hiệu ứng "sân khấu" của thiệp:
 //  - ShowFX.open(xong): bấm "Mở vé" -> pha lê xoay nhanh, toả tia cầu vồng, loé sáng rồi chuyển màn
-//  - vé mời: nghiêng nhẹ theo chuột, vệt hologram chạy theo (điện thoại: vệt sáng lướt qua một lần, xem style.css)
+//  - vé mời: nghiêng nhẹ theo chuột, vệt hologram chạy theo (điện thoại: nghiêng theo cảm biến của máy)
 //  - ShowFX.confetti(): pháo giấy khi khách vừa check-in xong
 // Người dùng bật "giảm chuyển động" thì bỏ qua cả ba, thiệp vẫn chạy bình thường.
 (function () {
@@ -50,6 +50,83 @@
       ticket.style.setProperty('--rx', '0deg');
       ticket.style.setProperty('--ry', '0deg');
     });
+  }
+
+  // ---------- vé nghiêng theo điện thoại ----------
+  // Android: có tín hiệu cảm biến là chạy luôn. iPhone: Safari bắt xin phép từ một cú chạm, nên khách chạm vào vé để bật.
+  // Trình duyệt chỉ cho dùng cảm biến trên https. Không có / không cho phép thì kéo ngón tay trên vé để nghiêng.
+  if (ticket && !reduce && matchMedia('(pointer: coarse)').matches) {
+    const hint = document.querySelector('[data-hint="ticket-gyro"]');
+    const RANGE = 16, RAD = Math.PI / 180;                 // nghiêng máy 16 độ là vé nghiêng hết cỡ
+    const clamp = (v) => Math.max(-1, Math.min(1, v));
+    const wrap = (d) => ((d + 540) % 360) - 180;
+    const DRAG = 'Kéo ngang trên vé để vé lấp lánh';
+    let alive = false, base = null, lastEv = 0, tried = 0, tx = 0, ty = 0, x = 0, y = 0, raf = 0, lastDraw = 0;
+
+    const showHint = (text) => { if (hint) { hint.textContent = text; hint.classList.add('ready'); } };
+    const hintDone = () => { if (window.Hints) window.Hints.done('ticket-gyro'); };
+    function draw(t) {
+      raf = 0;
+      const k = 1 - Math.exp(-Math.min(100, t - lastDraw || 16) / 90); lastDraw = t;   // làm mượt theo thời gian, máy nào cũng như nhau
+      x += (tx - x) * k; y += (ty - y) * k;
+      ticket.style.setProperty('--rx', `${(-y * 9).toFixed(2)}deg`);
+      ticket.style.setProperty('--ry', `${(x * 13).toFixed(2)}deg`);
+      ticket.style.setProperty('--fx', `${(clamp(x + y * 0.5) * 85).toFixed(1)}%`);
+      ticket.style.setProperty('--fo', (0.45 + 0.55 * Math.min(1, Math.hypot(x, y))).toFixed(2));
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.004) raf = requestAnimationFrame(draw);
+    }
+    function onTilt(e) {
+      if (e.beta == null || e.gamma == null) return;
+      if (!alive) { alive = true; showHint('Nghiêng điện thoại để vé lấp lánh'); }
+      if (document.body.dataset.screen !== 's-event') { base = null; return; }
+      // đổi sang hướng trọng lực: cầm máy dựng đứng thì beta / gamma nhảy loạn, còn hướng trọng lực thì không
+      const b = e.beta * RAD, g = e.gamma * RAD, gx = Math.cos(b) * Math.sin(g), gy = Math.sin(b), gz = Math.cos(b) * Math.cos(g);
+      const a = ((screen.orientation && screen.orientation.angle) || 0) * RAD;      // xoay ngang màn hình
+      const sx = gx * Math.cos(a) + gy * Math.sin(a), sy = gy * Math.cos(a) - gx * Math.sin(a);
+      const h = Math.asin(clamp(sx)) / RAD, v = Math.atan2(sy, gz) / RAD, t = e.timeStamp;
+      if (!base) {
+        base = { h, v }; lastEv = t;
+        ticket.classList.add('gyro');
+      }
+      const dt = Math.min(0.1, (t - lastEv) / 1000); lastEv = t;
+      const dh = wrap(h - base.h), dv = wrap(v - base.v), back = 1 - Math.exp(-dt / 5);
+      base.h += dh * back; base.v += dv * back;            // giữ yên tư thế mới vài giây thì vé tự về thẳng
+      tx = clamp(dh / RANGE); ty = clamp(dv / RANGE);
+      if (Math.hypot(tx, ty) > 0.4 && (tried += dt) > 1.2) hintDone();
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+    addEventListener('deviceorientation', onTilt);
+
+    const DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      showHint('Chạm vào vé để bật nghiêng theo điện thoại');
+      const ask = (e) => {
+        if (e.target.closest('button, a')) return;         // bấm nút trên vé thì không hỏi
+        ticket.removeEventListener('click', ask);
+        if (alive) return;                                 // cảm biến đang chạy rồi (Android)
+        DOE.requestPermission().then((r) => {
+          if (r !== 'granted') return showHint(DRAG);
+          removeEventListener('deviceorientation', onTilt); addEventListener('deviceorientation', onTilt);
+          setTimeout(() => { if (!alive) showHint(DRAG); }, 1500);
+        }).catch(() => showHint(DRAG));
+      };
+      ticket.addEventListener('click', ask);
+    } else showHint(DRAG);
+
+    // chưa có cảm biến: vé nghiêng theo ngón tay đang kéo
+    let x0 = 0;
+    ticket.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    ticket.addEventListener('pointermove', (e) => {
+      if (alive || e.pointerType !== 'touch') return;
+      const b = ticket.getBoundingClientRect();
+      if (Math.abs(e.clientX - x0) < 8) return;
+      ticket.classList.add('gyro');
+      tx = clamp((e.clientX - b.left) / b.width * 2 - 1); ty = clamp((e.clientY - b.top) / b.height * 2 - 1) * 0.5;
+      if (Math.abs(e.clientX - x0) > 60) hintDone();
+      if (!raf) raf = requestAnimationFrame(draw);
+    });
+    const release = () => { if (alive) return; tx = ty = 0; if (!raf) raf = requestAnimationFrame(draw); };
+    for (const n of ['pointerup', 'pointercancel']) ticket.addEventListener(n, release);
   }
 
   // ---------- pháo giấy ----------

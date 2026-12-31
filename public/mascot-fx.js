@@ -191,9 +191,9 @@
 
   // không có ngón tay/con trỏ một lúc thì tự liếc xung quanh
   if (!reduce) setInterval(() => {
-    if (Date.now() - lastMove < 4000 || document.hidden) return;
+    if (Date.now() - lastMove < 1500 || document.hidden) return;
     const r = Math.random();
     const dir = r < 0.35 ? [0, 0] : [(Math.random() - 0.5) * 9, (Math.random() - 0.5) * 6];
     look(() => dir);
-  }, 2600);
+  }, 1400);
 })();
